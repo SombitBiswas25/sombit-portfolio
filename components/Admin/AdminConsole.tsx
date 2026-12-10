@@ -1473,6 +1473,16 @@ export function AdminConsole() {
                   }
                 />
                 <Field
+                  label="Phone Number"
+                  value={draftPortfolio.contact.phone || ""}
+                  onChange={(v) =>
+                    setDraftPortfolio({
+                      ...draftPortfolio,
+                      contact: { ...draftPortfolio.contact, phone: v },
+                    })
+                  }
+                />
+                <Field
                   label="Website URL"
                   value={draftPortfolio.contact.website}
                   onChange={(v) =>

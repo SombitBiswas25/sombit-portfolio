@@ -5,7 +5,7 @@ Options -Indexes
     Header always set X-Frame-Options "SAMEORIGIN"
     Header always set Referrer-Policy "strict-origin-when-cross-origin"
     Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
-    Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-Q+8tPsjVtiDsjF/Cv8FMOpg2Yg91oKFKDAJat1PPb2g=' 'sha256-jIBZkKpcnYTeah1Jim0Q28OCvU1+aSvQLl/bhLuHuqE=' 'sha256-rlVTnnbp8wz8ol2AAv/aAaBe259rlzsblRSupzZqSbA=' 'sha256-MbcfCzOFz1UmVyVdIVjyH1xfborWB5ZvQDoLiMabxd0=' 'sha256-a/UCDaUSqqSKoaqoWeAXb/DbsZsB4SNGYkqXpcuuhk0=' 'sha256-0bpvpvwIPHMm6he92HyTGiUEugzr5ZPlQ/6Qu5zjfhU=' 'sha256-hUTs27fwpAoLlv7GL3H4Prh0hMInrkGXKaNP+rYfksY=' 'sha256-nS4eopBTJUoFkt12UCffqvO6oqIodzORWsqaAC0OlOg=' 'sha256-ogzY2dSVpu4+u7ByDiuEKSpzezqMzhNro6Eq4PmAnIw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self';"
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-Q+8tPsjVtiDsjF/Cv8FMOpg2Yg91oKFKDAJat1PPb2g=' 'sha256-jIBZkKpcnYTeah1Jim0Q28OCvU1+aSvQLl/bhLuHuqE=' 'sha256-sOCifZw53bwQNX+xP65SGDzbmZrS2ab4Y/Ig4w9KdUo=' 'sha256-sa+J/AS8ge/9hooXR6bzxl7834zQ2oOg7cYN4uMh4P4=' 'sha256-a/UCDaUSqqSKoaqoWeAXb/DbsZsB4SNGYkqXpcuuhk0=' 'sha256-0bpvpvwIPHMm6he92HyTGiUEugzr5ZPlQ/6Qu5zjfhU=' 'sha256-sivpfnHGAKNUxrhaBAfpqIb5Dk3PvPUi90uEHIi6cVo=' 'sha256-lnO6N8MQRRatRGLedV1ie8v5m+w40INt1QVLkXNeNNc=' 'sha256-ogzY2dSVpu4+u7ByDiuEKSpzezqMzhNro6Eq4PmAnIw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self';"
 </IfModule>
 
 <IfModule mod_rewrite.c>

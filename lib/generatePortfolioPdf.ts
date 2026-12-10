@@ -257,6 +257,10 @@ export function generatePortfolioPdf(
   doc.setTextColor(41, 32, 24);
   doc.text(`Email: ${portfolioData.contact.email}`, marginX, y);
   y += 5;
+  if (portfolioData.contact.phone) {
+    doc.text(`Phone: ${portfolioData.contact.phone}`, marginX, y);
+    y += 5;
+  }
   doc.text(`Website: ${portfolioData.contact.website}`, marginX, y);
   y += 5;
   doc.text(`GitHub: ${portfolioData.contact.github}`, marginX, y);

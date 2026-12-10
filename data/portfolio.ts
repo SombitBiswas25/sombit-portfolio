@@ -391,6 +391,7 @@ export const portfolioData = {
     headline: "EVERY GREAT PROJECT BEGINS WITH A CONVERSATION.",
     subheadline: "Let's build something meaningful together.",
     email: "helpitztec@gmail.com",
+    phone: "[ADD PHONE NUMBER]",
     website: "https://itztec.com",
     github: "https://github.com/SombitBiswas25",
     linkedin: "[ADD PROFILE URL]",

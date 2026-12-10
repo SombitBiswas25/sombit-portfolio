@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Mail, Globe, Send, CheckCircle2, AlertCircle } from "lucide-react";
+import { Mail, Phone, Globe, Send, CheckCircle2, AlertCircle } from "lucide-react";
 import { GitHubMark, LinkedInMark } from "@/components/UI/AntiqueDecoration";
 import { usePortfolioData } from "@/components/Providers/PortfolioDataProvider";
 import { VintageDivider } from "@/components/UI/VintageDivider";
@@ -46,6 +46,21 @@ export function ContactChapterLeft() {
             <Mail className="w-3.5 h-3.5 text-antique-leather shrink-0" />
             <span className="truncate">{contact.email}</span>
           </a>
+
+          {contact.phone && !contact.phone.startsWith("[") ? (
+            <a
+              href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`}
+              className="flex items-center gap-2.5 py-1 text-xs font-body text-dark-ink hover:text-antique-leather transition-colors"
+            >
+              <Phone className="w-3.5 h-3.5 text-antique-leather shrink-0" />
+              <span className="truncate">{contact.phone}</span>
+            </a>
+          ) : (
+            <div className="flex items-center gap-2.5 py-1 text-xs font-body text-muted-brown">
+              <Phone className="w-3.5 h-3.5 text-faded-sepia shrink-0" />
+              <span>Phone: {contact.phone || "[ADD PHONE NUMBER]"}</span>
+            </div>
+          )}
 
           <a
             href={contact.website}
