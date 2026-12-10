@@ -11,7 +11,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
 $fileParam = (string)($_GET['f'] ?? '');
 $cleanName = basename($fileParam);
 
-if (!preg_match('/^[a-f0-9]{32}\.(png|jpg|webp)$/', $cleanName, $matches)) {
+if (!preg_match('/^(?:thumb_)?[a-f0-9]{32}\.(png|jpg|webp)$/', $cleanName, $matches)) {
     http_response_code(400);
     exit;
 }

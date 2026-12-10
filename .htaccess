@@ -5,7 +5,7 @@ Options -Indexes
     Header always set X-Frame-Options "SAMEORIGIN"
     Header always set Referrer-Policy "strict-origin-when-cross-origin"
     Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
-    Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-Q+8tPsjVtiDsjF/Cv8FMOpg2Yg91oKFKDAJat1PPb2g=' 'sha256-jIBZkKpcnYTeah1Jim0Q28OCvU1+aSvQLl/bhLuHuqE=' 'sha256-sOCifZw53bwQNX+xP65SGDzbmZrS2ab4Y/Ig4w9KdUo=' 'sha256-sa+J/AS8ge/9hooXR6bzxl7834zQ2oOg7cYN4uMh4P4=' 'sha256-a/UCDaUSqqSKoaqoWeAXb/DbsZsB4SNGYkqXpcuuhk0=' 'sha256-0bpvpvwIPHMm6he92HyTGiUEugzr5ZPlQ/6Qu5zjfhU=' 'sha256-sivpfnHGAKNUxrhaBAfpqIb5Dk3PvPUi90uEHIi6cVo=' 'sha256-lnO6N8MQRRatRGLedV1ie8v5m+w40INt1QVLkXNeNNc=' 'sha256-ogzY2dSVpu4+u7ByDiuEKSpzezqMzhNro6Eq4PmAnIw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self';"
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-Q+8tPsjVtiDsjF/Cv8FMOpg2Yg91oKFKDAJat1PPb2g=' 'sha256-AwXUcn/Xtwpc9p3H8kpUl7f0JsrsnnFvDHv6nlo4QDM=' 'sha256-4ardyOTg2QPDKuef39/oVzE5+lf2k+LYQsMGPVwqUGY=' 'sha256-5cRmQjCJHvrD82NarurLQrRMh4jfrL9F6mqHm9ETxoo=' 'sha256-ki7AIJE28kjPEaqo2PSlbAoKXYg4B8beVV0zcCxqdRY=' 'sha256-0bpvpvwIPHMm6he92HyTGiUEugzr5ZPlQ/6Qu5zjfhU=' 'sha256-z0e0Wt3roLxVo3/8SMLFvAUUiZVrD+zFl7SS+hBw6KI=' 'sha256-u3E90QRQkD5FNrnvxWAyACqy3E6BOCK1+SH3g5ev26g=' 'sha256-ogzY2dSVpu4+u7ByDiuEKSpzezqMzhNro6Eq4PmAnIw=' 'sha256-YWzFCHRLPK0ffm1hXukJg6cT44XF0NapmfG8b9PiNOY=' 'sha256-doa7CuSQ3FeeTLQlRIjhxhl3xdbJEEgBaXNKMIv7+38=' 'sha256-e/cDQdhuG+y4sGev09bBIeWGWFcHVeeDCha3Ht/O6n0=' 'sha256-Rp/gMCzoX0/ehdQtVwb74vCEdOKVpkHvBfIVDp1bWhs=' 'sha256-xawDuTam2v1/L3znTeqzIjAGmelgfAmfTT/ELp6L2Wg=' 'sha256-oQ7l92t4ywCBkhQt6CZ9gza4Vz6EB6YeYUCPIH9LZv8=' 'sha256-+pBA6cwcpNymv2JEvYJOYnibJFgxoJgpgLbudhCDmE0=' 'sha256-R5E1exVwY1heLtGvJZepiClXx4S9I+VEqDWC4ddtIFA=' 'sha256-O5yBpgZAYSjfOts1WO2iUJbayyOyCIDQjtsKJJKwmas=' 'sha256-aU2kAQJo0ckyT62iqt+Z0Dtm4/coZAKy7Bgx/omNbKA=' 'sha256-6iu6pJ4bPIDEDB7C8WTPpVW7mspxwtaeQIIZirPLj+c=' 'sha256-WHY9Prpn1E/DPJSG9ZIrifynix2yHquan2W8kHDKWmI=' 'sha256-WIt4NGswofpALY+e06GX9jZETL9rpo+l8ihuLrwaWd0=' 'sha256-p1naxjWhgyucWSl1CMoGhbtnqCaviRLvE/4nwCCr+68=' 'sha256-a/UCDaUSqqSKoaqoWeAXb/DbsZsB4SNGYkqXpcuuhk0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self';"
 </IfModule>
 
 <IfModule mod_rewrite.c>
@@ -20,13 +20,25 @@ Options -Indexes
     RewriteRule ^(package\.json|package-lock\.json|tsconfig\.json|next\.config\.mjs|tailwind\.config\.ts|postcss\.config\.js|next-env\.d\.ts)$ - [F,L]
 
     # Route /api/*.php endpoints to the built PHP endpoints inside out/
-    RewriteRule ^api/(contact|admin|portfolio|upload|media)\.php$ out/api/$1.php [L]
+    RewriteRule ^api/(contact|admin|portfolio|upload|media|blogs_public|blogs_admin|blog_media|blog_ssr|sitemap)\.php$ out/api/$1.php [L]
+
+    # Dynamic XML sitemap & robots
+    RewriteRule ^sitemap\.xml$ out/api/sitemap.php [L]
+    RewriteRule ^robots\.txt$ out/robots.txt [L]
 
     # Prevent direct looping if already inside out/
     RewriteRule ^out/ - [L]
 
-    # Serve admin.html for /admin or /admin/
+    # Admin routes (clean URLs on static export)
+    RewriteRule ^admin/blogs/edit/[0-9]+/?$ out/admin/blogs/edit.html [L]
+    RewriteRule ^admin/blogs/edit/?$ out/admin/blogs/edit.html [L]
+    RewriteRule ^admin/blogs/create/?$ out/admin/blogs/create.html [L]
+    RewriteRule ^admin/blogs/?$ out/admin/blogs.html [L]
     RewriteRule ^admin/?$ out/admin.html [L]
+
+    # Public Blog Book SSR SEO routes
+    RewriteRule ^blog/([a-z0-9-]+)/?$ out/api/blog_ssr.php?mode=article&slug=$1 [QSA,L]
+    RewriteRule ^blog/?$ out/api/blog_ssr.php?mode=index [QSA,L]
 
     # Serve index.html from out/ for the root URL
     RewriteRule ^$ out/index.html [L]

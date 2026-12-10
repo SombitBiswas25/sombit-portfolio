@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { X, BookOpen } from "lucide-react";
+import { X, BookOpen, Feather } from "lucide-react";
+import Link from "next/link";
 import { tocEntries } from "@/data/chapters";
 import { VintageDivider } from "@/components/UI/VintageDivider";
 
@@ -68,9 +69,23 @@ export function TableOfContentsPage({
         </nav>
       </div>
 
-      <p className="text-center font-hand text-base text-muted-brown mt-2">
-        Select any chapter above to turn directly to its folio.
-      </p>
+      <div className="mt-2 p-2.5 border border-antique-leather/50 bg-old-paper/30 rounded-sm flex items-center justify-between gap-2">
+        <div>
+          <p className="font-chapter text-[9.5px] tracking-[0.18em] text-antique-leather uppercase flex items-center gap-1">
+            <Feather className="w-3 h-3" />
+            <span>MY JOURNAL</span>
+          </p>
+          <p className="font-fell italic text-[11px] text-muted-brown">
+            Every thought has a story. Every story deserves a page.
+          </p>
+        </div>
+        <Link
+          href="/blog"
+          className="px-2.5 py-1.5 rounded-sm bg-antique-leather text-vintage-cream hover:bg-deep-leather font-chapter text-[9px] tracking-[0.14em] shrink-0"
+        >
+          EXPLORE MY JOURNAL &rarr;
+        </Link>
+      </div>
     </div>
   );
 }
@@ -159,6 +174,24 @@ export function TableOfContentsOverlay({
               </button>
             );
           })}
+        </div>
+        <div className="mt-4 pt-3 border-t border-faded-sepia/35 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="font-chapter text-[10px] tracking-[0.2em] text-antique-leather uppercase">
+              MY JOURNAL — BOOK TWO
+            </p>
+            <p className="font-fell italic text-xs text-muted-brown">
+              Every thought has a story. Every story deserves a page.
+            </p>
+          </div>
+          <Link
+            href="/blog"
+            onClick={onClose}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-antique-leather text-vintage-cream font-chapter text-[10px] tracking-[0.16em]"
+          >
+            <Feather className="w-3 h-3 text-antique-gold" />
+            <span>EXPLORE MY JOURNAL</span>
+          </Link>
         </div>
       </div>
     </div>

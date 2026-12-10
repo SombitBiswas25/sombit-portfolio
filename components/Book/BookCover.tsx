@@ -2,7 +2,8 @@
 
 import React, { useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { BookOpen } from "lucide-react";
+import { BookOpen, Feather } from "lucide-react";
+import Link from "next/link";
 import { usePortfolioData } from "@/components/Providers/PortfolioDataProvider";
 import { BookSpine } from "./BookSpine";
 import { WovenCordBinding } from "./WovenCordBinding";
@@ -218,15 +219,24 @@ export function BookCover({
         <p className="font-fell italic text-xs sm:text-sm text-parchment/75 tracking-wide">
           Click &ldquo;Open the Book&rdquo; to untie the cord and turn the first leaf
         </p>
-        {onReplayIntro && (
-          <button
-            type="button"
-            onClick={onReplayIntro}
-            className="font-chapter text-[10px] tracking-[0.22em] text-antique-gold/80 hover:text-vintage-cream transition-colors uppercase border-b border-transparent hover:border-antique-gold/50 pb-0.5"
+        <div className="flex items-center justify-center gap-4 flex-wrap">
+          <Link
+            href="/blog"
+            className="font-chapter text-[10px] tracking-[0.22em] text-antique-gold hover:text-vintage-cream transition-colors uppercase border-b border-antique-gold/40 hover:border-antique-gold pb-0.5 inline-flex items-center gap-1"
           >
-            Replay Introduction
-          </button>
-        )}
+            <Feather className="w-3 h-3" />
+            <span>Explore My Journal</span>
+          </Link>
+          {onReplayIntro && (
+            <button
+              type="button"
+              onClick={onReplayIntro}
+              className="font-chapter text-[10px] tracking-[0.22em] text-antique-gold/80 hover:text-vintage-cream transition-colors uppercase border-b border-transparent hover:border-antique-gold/50 pb-0.5"
+            >
+              Replay Introduction
+            </button>
+          )}
+        </div>
       </motion.div>
     </div>
   );

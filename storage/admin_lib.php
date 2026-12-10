@@ -206,7 +206,7 @@ function sanitize_safe_url(string $url): string
     if ($trimmed === '') {
         return '';
     }
-    if (preg_match('/^\/api\/media\.php\?f=[a-f0-9]{32}\.(png|jpg|webp)$/', $trimmed)) {
+    if (preg_match('/^\/api\/media\.php\?f=(?:thumb_)?[a-f0-9]{32}\.(png|jpg|webp)$/', $trimmed)) {
         return $trimmed;
     }
     if (str_starts_with($trimmed, '/images/') || str_starts_with($trimmed, '/textures/')) {

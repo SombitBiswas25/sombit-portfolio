@@ -1,18 +1,14 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
-  Lock,
   Save,
-  LogOut,
   RotateCcw,
   Plus,
   Trash2,
   CheckCircle2,
   AlertCircle,
   KeyRound,
-  ExternalLink,
-  BookOpen,
   Upload,
 } from "lucide-react";
 import { portfolioData, SkillLevel, TimelineEntry } from "@/data/portfolio";
@@ -21,6 +17,7 @@ import {
   PortfolioState,
   usePortfolioData,
 } from "@/components/Providers/PortfolioDataProvider";
+import { AdminShell } from "./AdminShell";
 
 type AdminTab =
   | "cover"
@@ -50,31 +47,6 @@ const TABS: { id: AdminTab; label: string }[] = [
 export function AdminConsole() {
   const { portfolio, projects, refreshData } = usePortfolioData();
 
-  const [authStatus, setAuthStatus] = useState<{
-    loading: boolean;
-    initialized: boolean;
-    authenticated: boolean;
-    username: string | null;
-    csrfToken: string | null;
-  }>({
-    loading: true,
-    initialized: false,
-    authenticated: false,
-    username: null,
-    csrfToken: null,
-  });
-
-  // Login / Setup form state
-  const [usernameInput, setUsernameInput] = useState("");
-  const [passwordInput, setPasswordInput] = useState("");
-  const [confirmPasswordInput, setConfirmPasswordInput] = useState("");
-  const [authBusy, setAuthBusy] = useState(false);
-  const [authMessage, setAuthMessage] = useState<{
-    type: "error" | "success";
-    text: string;
-  } | null>(null);
-
-  // Editor state
   const [activeTab, setActiveTab] = useState<AdminTab>("cover");
   const [draftPortfolio, setDraftPortfolio] = useState<PortfolioState>(portfolio);
   const [draftProjects, setDraftProjects] = useState<ProjectItem[]>(projects);
@@ -85,7 +57,6 @@ export function AdminConsole() {
   } | null>(null);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
 
-  // Change password state
   const [currentPw, setCurrentPw] = useState("");
   const [newPw, setNewPw] = useState("");
   const [newPwConfirm, setNewPwConfirm] = useState("");
@@ -98,161 +69,7 @@ export function AdminConsole() {
     setDraftProjects(projects);
   }, [projects]);
 
-  const loadStatus = useCallback(async () => {
-    try {
-      const res = await fetch("/api/admin.php?action=status", {
-        method: "GET",
-        cache: "no-store",
-        credentials: "same-origin",
-        headers: { Accept: "application/json" },
-      });
-      const ct = res.headers.get("content-type") || "";
-      if (!ct.includes("application/json")) {
-        throw new Error(
-          "Admin PHP API is unreachable here. Ensure PHP 8.2 is serving /api/admin.php."
-        );
-      }
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        throw new Error(data.error || "Unable to verify admin status.");
-      }
-      setAuthStatus({
-        loading: false,
-        initialized: Boolean(data.initialized),
-        authenticated: Boolean(data.authenticated),
-        username: data.username || null,
-        csrfToken: data.csrfToken || null,
-      });
-    } catch (err) {
-      setAuthStatus((prev) => ({ ...prev, loading: false }));
-      setAuthMessage({
-        type: "error",
-        text:
-          err instanceof Error
-            ? err.message
-            : "Could not reach admin endpoint.",
-      });
-    }
-  }, []);
-
-  useEffect(() => {
-    void loadStatus();
-  }, [loadStatus]);
-
-  const handleSetup = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setAuthMessage(null);
-    if (usernameInput.trim().length < 3) {
-      setAuthMessage({
-        type: "error",
-        text: "Username must be at least 3 characters.",
-      });
-      return;
-    }
-    if (passwordInput.length < 12) {
-      setAuthMessage({
-        type: "error",
-        text: "Passphrase must be at least 12 characters.",
-      });
-      return;
-    }
-    if (passwordInput !== confirmPasswordInput) {
-      setAuthMessage({
-        type: "error",
-        text: "Passphrases do not match.",
-      });
-      return;
-    }
-
-    setAuthBusy(true);
-    try {
-      const res = await fetch("/api/admin.php?action=setup", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          username: usernameInput.trim(),
-          password: passwordInput,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        throw new Error(data.error || "Setup failed.");
-      }
-      setPasswordInput("");
-      setConfirmPasswordInput("");
-      setAuthStatus({
-        loading: false,
-        initialized: true,
-        authenticated: true,
-        username: data.username,
-        csrfToken: data.csrfToken,
-      });
-      await refreshData();
-    } catch (err) {
-      setAuthMessage({
-        type: "error",
-        text: err instanceof Error ? err.message : "Setup failed.",
-      });
-    } finally {
-      setAuthBusy(false);
-    }
-  };
-
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setAuthMessage(null);
-    setAuthBusy(true);
-    try {
-      const res = await fetch("/api/admin.php?action=login", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          username: usernameInput.trim(),
-          password: passwordInput,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        throw new Error(data.error || "Sign in failed.");
-      }
-      setPasswordInput("");
-      setAuthStatus({
-        loading: false,
-        initialized: true,
-        authenticated: true,
-        username: data.username,
-        csrfToken: data.csrfToken,
-      });
-      await refreshData();
-    } catch (err) {
-      setAuthMessage({
-        type: "error",
-        text: err instanceof Error ? err.message : "Sign in failed.",
-      });
-    } finally {
-      setAuthBusy(false);
-    }
-  };
-
-  const handleLogout = async () => {
-    try {
-      await fetch("/api/admin.php?action=logout", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: {
-          "X-CSRF-Token": authStatus.csrfToken || "",
-        },
-      });
-    } finally {
-      setDraftPortfolio(portfolioData);
-      setDraftProjects(projectsData);
-      window.location.href = "/admin";
-    }
-  };
-
-  const handleSaveChanges = async () => {
+  const handleSaveChanges = async (csrfToken: string) => {
     setSaveNotice(null);
     setSaving(true);
     try {
@@ -261,7 +78,7 @@ export function AdminConsole() {
         credentials: "same-origin",
         headers: {
           "Content-Type": "application/json",
-          "X-CSRF-Token": authStatus.csrfToken || "",
+          "X-CSRF-Token": csrfToken,
         },
         body: JSON.stringify({
           portfolio: draftPortfolio,
@@ -287,7 +104,7 @@ export function AdminConsole() {
     }
   };
 
-  const handleResetDefaults = async () => {
+  const handleResetDefaults = async (csrfToken: string) => {
     setConfirmResetOpen(false);
     setSaveNotice(null);
     setSaving(true);
@@ -296,7 +113,7 @@ export function AdminConsole() {
         method: "POST",
         credentials: "same-origin",
         headers: {
-          "X-CSRF-Token": authStatus.csrfToken || "",
+          "X-CSRF-Token": csrfToken,
         },
       });
       const data = await res.json();
@@ -320,7 +137,11 @@ export function AdminConsole() {
     }
   };
 
-  const handleChangePassword = async (e: React.FormEvent) => {
+  const handleChangePassword = async (
+    e: React.FormEvent,
+    csrfToken: string,
+    setCsrfToken: (token: string) => void
+  ) => {
     e.preventDefault();
     setSaveNotice(null);
     if (newPw.length < 12) {
@@ -344,7 +165,7 @@ export function AdminConsole() {
         credentials: "same-origin",
         headers: {
           "Content-Type": "application/json",
-          "X-CSRF-Token": authStatus.csrfToken || "",
+          "X-CSRF-Token": csrfToken,
         },
         body: JSON.stringify({
           currentPassword: currentPw,
@@ -358,7 +179,9 @@ export function AdminConsole() {
       setCurrentPw("");
       setNewPw("");
       setNewPwConfirm("");
-      setAuthStatus((prev) => ({ ...prev, csrfToken: data.csrfToken }));
+      if (data.csrfToken) {
+        setCsrfToken(data.csrfToken);
+      }
       setSaveNotice({
         type: "success",
         text: data.message || "Passphrase updated.",
@@ -373,201 +196,56 @@ export function AdminConsole() {
     }
   };
 
-  if (authStatus.loading) {
-    return (
-      <main className="min-h-screen bg-[#100D09] text-vintage-cream flex items-center justify-center p-6">
-        <p className="font-chapter text-xs tracking-[0.25em] text-antique-gold uppercase">
-          Verifying Archivist Seal...
-        </p>
-      </main>
-    );
-  }
-
-  if (!authStatus.authenticated) {
-    const isSetup = !authStatus.initialized;
-    return (
-      <main className="min-h-screen bg-[#100D09] text-dark-ink flex items-center justify-center p-4">
-        <div className="w-full max-w-md parchment-page-surface border-2 border-antique-leather rounded-md shadow-book-open p-6 sm:p-8">
-          <div className="text-center mb-5">
-            <div className="w-12 h-12 rounded-full border border-antique-leather/70 bg-old-paper/50 flex items-center justify-center mx-auto mb-3">
-              <Lock className="w-5 h-5 text-antique-leather" />
-            </div>
-            <p className="font-chapter text-[10px] tracking-[0.26em] text-muted-brown uppercase">
-              The Story of Sombit
-            </p>
-            <h1 className="font-chapter text-xl tracking-[0.14em] text-dark-ink mt-1">
-              {isSetup ? "INITIALIZE ARCHIVIST ACCESS" : "ARCHIVIST SIGN IN"}
-            </h1>
-            <p className="font-fell italic text-xs text-muted-brown mt-1">
-              {isSetup
-                ? "Create your private admin credentials (stored securely with Argon2id)."
-                : "Enter your credentials to edit the live manuscript."}
-            </p>
-          </div>
-
-          <form
-            onSubmit={isSetup ? handleSetup : handleLogin}
-            className="space-y-3.5"
-          >
-            <div>
-              <label className="block font-chapter text-[10px] tracking-[0.16em] uppercase mb-1">
-                Username
-              </label>
-              <input
-                type="text"
-                required
-                autoComplete="username"
-                value={usernameInput}
-                onChange={(e) => setUsernameInput(e.target.value)}
-                placeholder="sombit"
-                className="w-full px-3 py-2 rounded-sm border border-faded-sepia/60 bg-vintage-cream/80 text-dark-ink font-ui text-sm focus:outline-none focus:border-antique-leather"
-              />
+  return (
+    <AdminShell activePath="/admin" pageTitle="PORTFOLIO & ARCHIVE MANAGEMENT">
+      {(auth, setCsrfToken) => {
+        const csrfToken = auth.csrfToken || "";
+        return (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="font-fell italic text-sm text-parchment/80">
+                Editing Volume I — The Story of Sombit
+              </p>
+              <button
+                type="button"
+                onClick={() => void handleSaveChanges(csrfToken)}
+                disabled={saving}
+                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded border border-antique-gold bg-antique-leather text-vintage-cream hover:bg-[#5c3d29] text-xs font-chapter tracking-[0.14em] disabled:opacity-60"
+              >
+                <Save className="w-3.5 h-3.5 text-antique-gold" />
+                <span>{saving ? "SAVING..." : "SAVE & PUBLISH PORTFOLIO"}</span>
+              </button>
             </div>
 
-            <div>
-              <label className="block font-chapter text-[10px] tracking-[0.16em] uppercase mb-1">
-                Passphrase {isSetup && "(min 12 chars)"}
-              </label>
-              <input
-                type="password"
-                required
-                autoComplete={isSetup ? "new-password" : "current-password"}
-                value={passwordInput}
-                onChange={(e) => setPasswordInput(e.target.value)}
-                placeholder="••••••••••••"
-                className="w-full px-3 py-2 rounded-sm border border-faded-sepia/60 bg-vintage-cream/80 text-dark-ink font-ui text-sm focus:outline-none focus:border-antique-leather"
-              />
-            </div>
-
-            {isSetup && (
-              <div>
-                <label className="block font-chapter text-[10px] tracking-[0.16em] uppercase mb-1">
-                  Confirm Passphrase
-                </label>
-                <input
-                  type="password"
-                  required
-                  autoComplete="new-password"
-                  value={confirmPasswordInput}
-                  onChange={(e) => setConfirmPasswordInput(e.target.value)}
-                  placeholder="••••••••••••"
-                  className="w-full px-3 py-2 rounded-sm border border-faded-sepia/60 bg-vintage-cream/80 text-dark-ink font-ui text-sm focus:outline-none focus:border-antique-leather"
-                />
-              </div>
-            )}
-
-            {authMessage && (
+            {saveNotice && (
               <div
-                role="alert"
-                className={`flex items-start gap-2 p-2.5 rounded-sm border text-xs font-body ${
-                  authMessage.type === "error"
-                    ? "border-[#7C3427]/60 bg-[#7C3427]/10 text-[#582118]"
-                    : "border-antique-leather/50 bg-antique-gold/20 text-dark-ink"
+                role="status"
+                className={`flex items-center gap-2 p-3 rounded border text-sm font-ui ${
+                  saveNotice.type === "error"
+                    ? "border-red-400/50 bg-red-950/60 text-red-100"
+                    : "border-antique-gold/60 bg-antique-leather/60 text-vintage-cream"
                 }`}
               >
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>{authMessage.text}</span>
+                {saveNotice.type === "error" ? (
+                  <AlertCircle className="w-4 h-4 shrink-0 text-red-300" />
+                ) : (
+                  <CheckCircle2 className="w-4 h-4 shrink-0 text-antique-gold" />
+                )}
+                <span>{saveNotice.text}</span>
               </div>
             )}
 
-            <button
-              type="submit"
-              disabled={authBusy}
-              className="w-full py-2.5 rounded-sm border border-antique-leather bg-antique-leather text-vintage-cream hover:bg-deep-leather transition-colors font-chapter text-xs tracking-[0.2em] disabled:opacity-60"
+            <nav
+              aria-label="Manuscript Sections"
+              className="flex flex-wrap gap-1.5 border-b border-antique-gold/25 pb-3"
             >
-              {authBusy
-                ? "PROCESSING..."
-                : isSetup
-                ? "CREATE ARCHIVIST KEY"
-                : "UNLOCK MANUSCRIPT"}
-            </button>
-          </form>
-        </div>
-      </main>
-    );
-  }
-
-  return (
-    <main className="min-h-screen bg-[#100D09] text-vintage-cream pb-16">
-      {/* Top Archivist Header */}
-      <header className="sticky top-0 z-30 border-b border-antique-gold/30 bg-[#1a120b]/95 backdrop-blur px-4 sm:px-8 py-3">
-        <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <BookOpen className="w-5 h-5 text-antique-gold" />
-            <div>
-              <h1 className="font-chapter text-sm sm:text-base tracking-[0.18em] text-vintage-cream">
-                MANUSCRIPT ARCHIVIST PANEL
-              </h1>
-              <p className="font-ui text-[11px] text-old-paper/80">
-                Signed in as {authStatus.username}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <a
-              href="/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-antique-gold/35 text-vintage-cream hover:border-antique-gold text-xs font-ui"
-            >
-              <ExternalLink className="w-3.5 h-3.5 text-antique-gold" />
-              <span>View Book</span>
-            </a>
-
-            <button
-              type="button"
-              onClick={handleSaveChanges}
-              disabled={saving}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded border border-antique-gold bg-antique-leather text-vintage-cream hover:bg-[#5c3d29] text-xs font-chapter tracking-[0.14em] disabled:opacity-60"
-            >
-              <Save className="w-3.5 h-3.5 text-antique-gold" />
-              <span>{saving ? "SAVING..." : "SAVE & PUBLISH"}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-faded-sepia/45 text-parchment/85 hover:text-vintage-cream text-xs font-ui"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              <span>Sign Out</span>
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <div className="max-w-6xl mx-auto px-4 sm:px-8 mt-6">
-        {saveNotice && (
-          <div
-            role="status"
-            className={`mb-4 flex items-center gap-2 p-3 rounded border text-sm font-ui ${
-              saveNotice.type === "error"
-                ? "border-red-400/50 bg-red-950/60 text-red-100"
-                : "border-antique-gold/60 bg-antique-leather/60 text-vintage-cream"
-            }`}
-          >
-            {saveNotice.type === "error" ? (
-              <AlertCircle className="w-4 h-4 shrink-0 text-red-300" />
-            ) : (
-              <CheckCircle2 className="w-4 h-4 shrink-0 text-antique-gold" />
-            )}
-            <span>{saveNotice.text}</span>
-          </div>
-        )}
-
-        {/* Section Tabs */}
-        <nav
-          aria-label="Manuscript Sections"
-          className="flex flex-wrap gap-1.5 mb-5 border-b border-antique-gold/25 pb-3"
-        >
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setActiveTab(t.id)}
-              className={`px-3 py-1.5 rounded-sm font-chapter text-[11px] tracking-[0.14em] transition-colors border ${
-                activeTab === t.id
+              {TABS.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setActiveTab(t.id)}
+                  className={`px-3 py-1.5 rounded-sm font-chapter text-[11px] tracking-[0.14em] transition-colors border ${
+                    activeTab === t.id
                   ? "bg-antique-gold text-dark-ink border-antique-gold font-semibold"
                   : "bg-[#1c130c] text-parchment/85 border-antique-gold/25 hover:border-antique-gold/60"
               }`}
@@ -667,7 +345,7 @@ export function AdminConsole() {
                 <ImageUploadField
                   label="Author Portrait Image"
                   value={draftPortfolio.author.portrait}
-                  csrfToken={authStatus.csrfToken || ""}
+                  csrfToken={csrfToken}
                   previewClass="w-16 h-20 object-cover object-top"
                   onUploaded={(url) => {
                     setDraftPortfolio({
@@ -684,7 +362,7 @@ export function AdminConsole() {
                 <ImageUploadField
                   label="Author Signature Image"
                   value={draftPortfolio.author.signature}
-                  csrfToken={authStatus.csrfToken || ""}
+                  csrfToken={csrfToken}
                   previewClass="h-14 w-28 object-contain bg-vintage-cream/90 p-1"
                   onUploaded={(url) => {
                     setDraftPortfolio({
@@ -1107,7 +785,7 @@ export function AdminConsole() {
                     <ImageUploadField
                       label="Project Image / Screenshot"
                       value={proj.image}
-                      csrfToken={authStatus.csrfToken || ""}
+                      csrfToken={csrfToken}
                       previewClass="w-28 h-16 object-cover object-top"
                       onUploaded={(url) => {
                         const next = [...draftProjects];
@@ -1546,7 +1224,9 @@ export function AdminConsole() {
                   <span>CHANGE ARCHIVIST PASSPHRASE</span>
                 </h2>
                 <form
-                  onSubmit={handleChangePassword}
+                  onSubmit={(e) =>
+                    void handleChangePassword(e, csrfToken, setCsrfToken)
+                  }
                   className="mt-4 max-w-md space-y-3"
                 >
                   <Field
@@ -1602,7 +1282,7 @@ export function AdminConsole() {
                     </span>
                     <button
                       type="button"
-                      onClick={handleResetDefaults}
+                      onClick={() => void handleResetDefaults(csrfToken)}
                       className="px-3 py-1 rounded-sm bg-[#7C3427] text-vintage-cream font-ui text-xs"
                     >
                       Yes, Restore
@@ -1619,9 +1299,11 @@ export function AdminConsole() {
               </div>
             </div>
           )}
-        </section>
-      </div>
-    </main>
+            </section>
+          </div>
+        );
+      }}
+    </AdminShell>
   );
 }
 

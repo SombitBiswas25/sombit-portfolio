@@ -254,6 +254,155 @@ body {
   animation: cityFlicker 4.5s ease-in-out infinite;
 }
 
+/* Antique Chronicle Prose Typography (TipTap & Reader) */
+.chronicle-prose h1 {
+  font-family: var(--font-cinzel), Georgia, serif;
+  font-size: 1.35rem;
+  letter-spacing: 0.08em;
+  color: #292018;
+  margin: 0.65rem 0 0.45rem;
+  font-weight: 600;
+}
+
+.chronicle-prose h2 {
+  font-family: var(--font-cormorant), Georgia, serif;
+  font-size: 1.2rem;
+  color: #493021;
+  margin: 0.6rem 0 0.35rem;
+  font-weight: 700;
+}
+
+.chronicle-prose h3 {
+  font-family: var(--font-cormorant), Georgia, serif;
+  font-size: 1.05rem;
+  color: #493021;
+  margin: 0.5rem 0 0.3rem;
+  font-weight: 600;
+}
+
+.chronicle-prose p {
+  margin: 0 0 0.65rem;
+}
+
+.chronicle-prose.first-article-leaf > p:first-of-type::first-letter {
+  float: left;
+  font-family: var(--font-cinzel), Georgia, serif;
+  font-size: 2.85rem;
+  line-height: 0.82;
+  padding-right: 0.45rem;
+  padding-top: 0.2rem;
+  color: #493021;
+  font-weight: 600;
+}
+
+.chronicle-prose ul {
+  list-style-type: disc;
+  padding-left: 1.35rem;
+  margin: 0.35rem 0 0.65rem;
+}
+
+.chronicle-prose ol {
+  list-style-type: decimal;
+  padding-left: 1.35rem;
+  margin: 0.35rem 0 0.65rem;
+}
+
+.chronicle-prose li {
+  margin-bottom: 0.25rem;
+}
+
+.chronicle-prose blockquote {
+  border-left: 2px solid #8B6B47;
+  background: rgba(191, 167, 126, 0.24);
+  padding: 0.45rem 0.75rem;
+  margin: 0.55rem 0;
+  font-style: italic;
+  color: #493021;
+}
+
+.chronicle-prose pre {
+  background: #221810;
+  color: #E6D6B8;
+  border: 1px solid #6F5138;
+  border-radius: 3px;
+  padding: 0.65rem 0.75rem;
+  margin: 0.6rem 0;
+  overflow-x: auto;
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+.chronicle-prose code {
+  background: rgba(139, 107, 71, 0.18);
+  border: 1px solid rgba(111, 81, 56, 0.3);
+  border-radius: 2px;
+  padding: 0.05rem 0.25rem;
+  font-size: 0.85em;
+}
+
+.chronicle-prose pre code {
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+
+.chronicle-prose a {
+  color: #493021;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.chronicle-prose hr {
+  border: 0;
+  height: 1px;
+  background: linear-gradient(to right, transparent, #8B6B47, transparent);
+  margin: 0.75rem 0;
+}
+
+.chronicle-prose figure {
+  margin: 0.65rem auto;
+  padding: 0.3rem;
+  border: 1px solid rgba(111, 81, 56, 0.55);
+  background: rgba(191, 167, 126, 0.28);
+  border-radius: 2px;
+  text-align: center;
+}
+
+.chronicle-prose img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 2px;
+  margin: 0.4rem auto;
+  display: block;
+}
+
+.chronicle-prose figcaption {
+  font-family: var(--font-im-fell), Georgia, serif;
+  font-style: italic;
+  font-size: 0.72rem;
+  color: #6F5138;
+  margin-top: 0.25rem;
+}
+
+.chronicle-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.65rem 0;
+  font-size: 0.78rem;
+}
+
+.chronicle-prose th,
+.chronicle-prose td {
+  border: 1px solid rgba(111, 81, 56, 0.55);
+  padding: 0.35rem 0.45rem;
+  text-align: left;
+}
+
+.chronicle-prose th {
+  background: rgba(168, 138, 80, 0.28);
+  font-weight: 700;
+}
+
 /* Respect reduced motion */
 @media (prefers-reduced-motion: reduce) {
   *,

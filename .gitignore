@@ -10,6 +10,7 @@
 # Server runtime secrets & dynamic admin state
 /storage/*.json
 /storage/*.tmp.*
+/storage/*.sqlite*
 .env
 .env*.local
 .user.ini

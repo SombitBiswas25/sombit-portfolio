@@ -8,7 +8,9 @@ import {
   Maximize2,
   Minimize2,
   RotateCcw,
+  Feather,
 } from "lucide-react";
+import Link from "next/link";
 import { SoundControl } from "@/components/UI/SoundControl";
 import { Bookmark, BookmarkedItem } from "./Bookmark";
 import { ReadingProgress } from "./ReadingProgress";
@@ -68,6 +70,15 @@ export function PageNavigation({
           <List className="w-3.5 h-3.5 text-antique-gold" />
           <span>Contents</span>
         </button>
+
+        <Link
+          href="/blog"
+          title="My Journal — The Chronicles of Sombit"
+          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-antique-gold/55 bg-antique-leather/80 text-vintage-cream hover:border-antique-gold hover:bg-antique-leather transition-colors font-ui text-xs"
+        >
+          <Feather className="w-3.5 h-3.5 text-antique-gold" />
+          <span>My Journal</span>
+        </Link>
 
         {onReplayIntro && (
           <button
