@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 define('SOMBIT_STORAGE_DIR', __DIR__);
+define('SOMBIT_UPLOAD_DIR', SOMBIT_STORAGE_DIR . '/uploads');
 define('SOMBIT_AUTH_FILE', SOMBIT_STORAGE_DIR . '/admin_auth.json');
 define('SOMBIT_SESSION_FILE', SOMBIT_STORAGE_DIR . '/sessions.json');
 define('SOMBIT_PORTFOLIO_FILE', SOMBIT_STORAGE_DIR . '/portfolio_override.json');
@@ -204,6 +205,9 @@ function sanitize_safe_url(string $url): string
     $trimmed = trim($url);
     if ($trimmed === '') {
         return '';
+    }
+    if (preg_match('/^\/api\/media\.php\?f=[a-f0-9]{32}\.(png|jpg|webp)$/', $trimmed)) {
+        return $trimmed;
     }
     if (str_starts_with($trimmed, '/images/') || str_starts_with($trimmed, '/textures/')) {
         if (str_contains($trimmed, '..')) {

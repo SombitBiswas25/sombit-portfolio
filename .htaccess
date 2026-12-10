@@ -5,7 +5,7 @@ Options -Indexes
     Header always set X-Frame-Options "SAMEORIGIN"
     Header always set Referrer-Policy "strict-origin-when-cross-origin"
     Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
-    Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-Q+8tPsjVtiDsjF/Cv8FMOpg2Yg91oKFKDAJat1PPb2g=' 'sha256-9ptY4LWn6NKGwLeSGX1MMGxqPlZ4fCh2cgYUvnYYnpA=' 'sha256-rlVTnnbp8wz8ol2AAv/aAaBe259rlzsblRSupzZqSbA=' 'sha256-3M/fLWooNBqrRWqFOyhVqd4phvxVgY0Z1tjfp5sFUWI=' 'sha256-a/UCDaUSqqSKoaqoWeAXb/DbsZsB4SNGYkqXpcuuhk0=' 'sha256-0bpvpvwIPHMm6he92HyTGiUEugzr5ZPlQ/6Qu5zjfhU=' 'sha256-IvMBPbsWI7dRwDLWTPTZ/GCrXYF77CCcgoSg0dDq4bs=' 'sha256-uE0vvZJgOJvAZH7VmPhueAas3JoYHoMUCCDJrRbxFN8=' 'sha256-ogzY2dSVpu4+u7ByDiuEKSpzezqMzhNro6Eq4PmAnIw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self';"
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-Q+8tPsjVtiDsjF/Cv8FMOpg2Yg91oKFKDAJat1PPb2g=' 'sha256-jIBZkKpcnYTeah1Jim0Q28OCvU1+aSvQLl/bhLuHuqE=' 'sha256-rlVTnnbp8wz8ol2AAv/aAaBe259rlzsblRSupzZqSbA=' 'sha256-MbcfCzOFz1UmVyVdIVjyH1xfborWB5ZvQDoLiMabxd0=' 'sha256-a/UCDaUSqqSKoaqoWeAXb/DbsZsB4SNGYkqXpcuuhk0=' 'sha256-0bpvpvwIPHMm6he92HyTGiUEugzr5ZPlQ/6Qu5zjfhU=' 'sha256-hUTs27fwpAoLlv7GL3H4Prh0hMInrkGXKaNP+rYfksY=' 'sha256-nS4eopBTJUoFkt12UCffqvO6oqIodzORWsqaAC0OlOg=' 'sha256-ogzY2dSVpu4+u7ByDiuEKSpzezqMzhNro6Eq4PmAnIw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self';"
 </IfModule>
 
 <IfModule mod_rewrite.c>
@@ -20,7 +20,7 @@ Options -Indexes
     RewriteRule ^(package\.json|package-lock\.json|tsconfig\.json|next\.config\.mjs|tailwind\.config\.ts|postcss\.config\.js|next-env\.d\.ts)$ - [F,L]
 
     # Route /api/*.php endpoints to the built PHP endpoints inside out/
-    RewriteRule ^api/(contact|admin|portfolio)\.php$ out/api/$1.php [L]
+    RewriteRule ^api/(contact|admin|portfolio|upload|media)\.php$ out/api/$1.php [L]
 
     # Prevent direct looping if already inside out/
     RewriteRule ^out/ - [L]

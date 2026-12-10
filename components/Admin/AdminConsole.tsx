@@ -13,6 +13,7 @@ import {
   KeyRound,
   ExternalLink,
   BookOpen,
+  Upload,
 } from "lucide-react";
 import { portfolioData, SkillLevel, TimelineEntry } from "@/data/portfolio";
 import { ProjectItem, projectsData } from "@/data/projects";
@@ -663,25 +664,39 @@ export function AdminConsole() {
                     })
                   }
                 />
-                <Field
-                  label="Portrait Image Path (/images/...)"
+                <ImageUploadField
+                  label="Author Portrait Image"
                   value={draftPortfolio.author.portrait}
-                  onChange={(v) =>
+                  csrfToken={authStatus.csrfToken || ""}
+                  previewClass="w-16 h-20 object-cover object-top"
+                  onUploaded={(url) => {
                     setDraftPortfolio({
                       ...draftPortfolio,
-                      author: { ...draftPortfolio.author, portrait: v },
-                    })
-                  }
+                      author: { ...draftPortfolio.author, portrait: url },
+                    });
+                    setSaveNotice({
+                      type: "success",
+                      text: "Portrait uploaded. Click Save & Publish to update the live book.",
+                    });
+                  }}
+                  onError={(msg) => setSaveNotice({ type: "error", text: msg })}
                 />
-                <Field
-                  label="Signature Image Path (/images/...)"
+                <ImageUploadField
+                  label="Author Signature Image"
                   value={draftPortfolio.author.signature}
-                  onChange={(v) =>
+                  csrfToken={authStatus.csrfToken || ""}
+                  previewClass="h-14 w-28 object-contain bg-vintage-cream/90 p-1"
+                  onUploaded={(url) => {
                     setDraftPortfolio({
                       ...draftPortfolio,
-                      author: { ...draftPortfolio.author, signature: v },
-                    })
-                  }
+                      author: { ...draftPortfolio.author, signature: url },
+                    });
+                    setSaveNotice({
+                      type: "success",
+                      text: "Signature uploaded. Click Save & Publish to update the live book.",
+                    });
+                  }}
+                  onError={(msg) => setSaveNotice({ type: "error", text: msg })}
                 />
               </div>
               <TextAreaField
@@ -1089,14 +1104,23 @@ export function AdminConsole() {
                         setDraftProjects(next);
                       }}
                     />
-                    <Field
-                      label="Image Path (/images/...)"
+                    <ImageUploadField
+                      label="Project Image / Screenshot"
                       value={proj.image}
-                      onChange={(v) => {
+                      csrfToken={authStatus.csrfToken || ""}
+                      previewClass="w-28 h-16 object-cover object-top"
+                      onUploaded={(url) => {
                         const next = [...draftProjects];
-                        next[pIdx] = { ...proj, image: v };
+                        next[pIdx] = { ...proj, image: url };
                         setDraftProjects(next);
+                        setSaveNotice({
+                          type: "success",
+                          text: `${proj.title} image uploaded. Click Save & Publish to update the live book.`,
+                        });
                       }}
+                      onError={(msg) =>
+                        setSaveNotice({ type: "error", text: msg })
+                      }
                     />
                     <Field
                       label="Sketch Annotation"
@@ -1639,6 +1663,101 @@ function TextAreaField({
         onChange={(e) => onChange(e.target.value)}
         className="w-full px-2.5 py-1.5 rounded-sm border border-faded-sepia/60 bg-vintage-cream/75 text-dark-ink font-ui text-xs focus:outline-none focus:border-antique-leather"
       />
+    </div>
+  );
+}
+
+function ImageUploadField({
+  label,
+  value,
+  csrfToken,
+  previewClass = "w-20 h-20 object-cover",
+  onUploaded,
+  onError,
+}: {
+  label: string;
+  value: string;
+  csrfToken: string;
+  previewClass?: string;
+  onUploaded: (url: string) => void;
+  onError: (msg: string) => void;
+}) {
+  const [uploading, setUploading] = useState(false);
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    const allowed = ["image/png", "image/jpeg", "image/webp"];
+    if (!allowed.includes(file.type)) {
+      onError("Only PNG, JPG, and WebP images are permitted.");
+      return;
+    }
+    if (file.size > 3 * 1024 * 1024) {
+      onError("Image must be 3 MB or smaller.");
+      return;
+    }
+
+    setUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+
+      const res = await fetch("/api/upload.php", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+          "X-CSRF-Token": csrfToken,
+        },
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok || !data.url) {
+        throw new Error(data.error || "Image upload failed.");
+      }
+      onUploaded(data.url);
+    } catch (err) {
+      onError(err instanceof Error ? err.message : "Image upload failed.");
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  return (
+    <div>
+      <span className="block font-chapter text-[10px] tracking-[0.14em] text-dark-ink/85 uppercase mb-1">
+        {label}
+      </span>
+      <div className="flex items-center gap-3 p-2 rounded-sm border border-faded-sepia/60 bg-vintage-cream/70">
+        {value ? (
+          <img
+            src={value}
+            alt={label}
+            className={`rounded-sm border border-faded-sepia/50 shrink-0 ${previewClass}`}
+          />
+        ) : (
+          <div className="w-16 h-16 rounded-sm border border-dashed border-faded-sepia/50 flex items-center justify-center text-[10px] text-muted-brown shrink-0">
+            No image
+          </div>
+        )}
+        <div className="flex-1 min-w-0 space-y-1">
+          <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-antique-leather bg-antique-leather text-vintage-cream hover:bg-deep-leather cursor-pointer font-chapter text-[10px] tracking-[0.12em] transition-colors">
+            <Upload className="w-3 h-3 text-antique-gold" />
+            <span>{uploading ? "UPLOADING..." : "UPLOAD IMAGE"}</span>
+            <input
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              disabled={uploading}
+              onChange={handleFileChange}
+              className="hidden"
+            />
+          </label>
+          <p className="font-ui text-[10px] text-muted-brown">
+            PNG, JPG, or WebP · Max 3 MB
+          </p>
+        </div>
+      </div>
     </div>
   );
 }
