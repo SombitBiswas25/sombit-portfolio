@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+  <defs>
+    <radialGradient id="paperBg" cx="50%" cy="50%" r="70%">
+      <stop offset="0%" stop-color="#E6D6B8" />
+      <stop offset="70%" stop-color="#D6C19A" />
+      <stop offset="100%" stop-color="#BFA77E" />
+    </radialGradient>
+    <pattern id="gridLines" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" stroke="#8B6B47" stroke-width="0.4" opacity="0.25" />
+    </pattern>
+  </defs>
+  <rect width="640" height="360" fill="url(#paperBg)" />
+  <rect width="640" height="360" fill="url(#gridLines)" />
+  <rect x="14" y="14" width="612" height="332" stroke="#292018" stroke-width="1.5" opacity="0.7" />
+  <rect x="20" y="20" width="600" height="320" stroke="#8B6B47" stroke-width="0.8" stroke-dasharray="4 3" opacity="0.6" />
+
+  <!-- Corner drafting ticks -->
+  <path d="M26 42V26H42 M614 42V26H598 M26 318V334H42 M614 318V334H598" stroke="#292018" stroke-width="1.3" />
+
+  <!-- Left: Incoming Ticket Cards -->
+  <g stroke="#292018" stroke-width="1.3">
+    <rect x="44" y="80" width="110" height="62" rx="2" fill="#E6D6B8" fill-opacity="0.7" />
+    <line x1="56" y1="98" x2="134" y2="98" />
+    <line x1="56" y1="110" x2="142" y2="110" stroke-dasharray="3 2" />
+    <line x1="56" y1="122" x2="118" y2="122" />
+
+    <rect x="52" y="168" width="110" height="62" rx="2" fill="#E6D6B8" fill-opacity="0.7" />
+    <line x1="64" y1="186" x2="144" y2="186" />
+    <line x1="64" y1="198" x2="148" y2="198" stroke-dasharray="3 2" />
+    <line x1="64" y1="210" x2="122" y2="210" />
+  </g>
+
+  <!-- Flow lines to TF-IDF Matrix -->
+  <path d="M158 111 C 200 111, 195 162, 232 162" stroke="#493021" stroke-width="1.4" stroke-dasharray="4 2" />
+  <path d="M164 198 C 202 198, 195 178, 232 178" stroke="#493021" stroke-width="1.4" stroke-dasharray="4 2" />
+
+  <!-- Center: TF-IDF & Classifier Astrolabe / Gear -->
+  <g transform="translate(320, 172)">
+    <circle cx="0" cy="0" r="76" stroke="#292018" stroke-width="1.6" fill="#E6D6B8" fill-opacity="0.35" />
+    <circle cx="0" cy="0" r="64" stroke="#6F5138" stroke-width="0.9" stroke-dasharray="3 3" />
+    <circle cx="0" cy="0" r="42" stroke="#292018" stroke-width="1.2" />
+    <circle cx="0" cy="0" r="14" stroke="#292018" stroke-width="1.4" fill="#BFA77E" fill-opacity="0.5" />
+    <!-- Neural / Vector Nodes -->
+    <line x1="-55" y1="-26" x2="0" y2="0" stroke="#6F5138" stroke-width="1" />
+    <line x1="-55" y1="26" x2="0" y2="0" stroke="#6F5138" stroke-width="1" />
+    <line x1="0" y1="0" x2="55" y2="-32" stroke="#292018" stroke-width="1.2" />
+    <line x1="0" y1="0" x2="60" y2="0" stroke="#292018" stroke-width="1.2" />
+    <line x1="0" y1="0" x2="55" y2="32" stroke="#292018" stroke-width="1.2" />
+    <circle cx="-55" cy="-26" r="4.5" fill="#292018" />
+    <circle cx="-55" cy="26" r="4.5" fill="#292018" />
+    <circle cx="55" cy="-32" r="4.5" fill="#A88A50" stroke="#292018" stroke-width="1" />
+    <circle cx="60" cy="0" r="4.5" fill="#A88A50" stroke="#292018" stroke-width="1" />
+    <circle cx="55" cy="32" r="4.5" fill="#A88A50" stroke="#292018" stroke-width="1" />
+  </g>
+
+  <!-- Output Arrows to Classification Ledgers -->
+  <path d="M398 148 C 435 148, 438 96, 476 96" stroke="#292018" stroke-width="1.3" />
+  <path d="M398 172 L 476 172" stroke="#292018" stroke-width="1.3" />
+  <path d="M398 196 C 435 196, 438 248, 476 248" stroke="#292018" stroke-width="1.3" />
+
+  <g stroke="#292018" stroke-width="1.2" fill="#E6D6B8" fill-opacity="0.75">
+    <rect x="478" y="72" width="118" height="46" rx="2" />
+    <rect x="478" y="148" width="118" height="46" rx="2" />
+    <rect x="478" y="224" width="118" height="46" rx="2" />
+  </g>
+
+  <g fill="#292018" font-family="Georgia, serif" font-size="10" letter-spacing="1">
+    <text x="48" y="64" font-style="italic" opacity="0.85">Fig. I — Ticket Corpus</text>
+    <text x="242" y="72" font-style="italic" opacity="0.85">Fig. II — TF-IDF &amp; Logistic Engine</text>
+    <text x="478" y="56" font-style="italic" opacity="0.85">Fig. III — Routed Output</text>
+    <text x="492" y="99">CLASS A · BILLING</text>
+    <text x="492" y="175">CLASS B · TECH</text>
+    <text x="492" y="251">CLASS C · ACCESS</text>
+    <text x="245" y="280" font-size="9" opacity="0.75">LOCAL FASTAPI INFERENCE · MODEL EVAL</text>
+  </g>
+</svg>
