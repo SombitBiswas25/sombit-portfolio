@@ -52,38 +52,61 @@ export default function BlogArticleReaderPage() {
 
   if (notFound) {
     return (
-      <main className="min-h-screen bg-[#100D09] text-vintage-cream flex items-center justify-center p-6">
-        <div className="parchment-page-surface text-dark-ink border-2 border-antique-leather rounded-md p-8 max-w-md text-center space-y-4">
-          <p className="font-chapter text-xs tracking-[0.22em] text-muted-brown uppercase">
-            Missing Folio · 404
-          </p>
-          <h1 className="font-chapter text-xl tracking-[0.14em]">
-            CHRONICLE NOT FOUND
-          </h1>
-          <p className="font-fell italic text-sm text-muted-brown">
-            This journal entry has not been published or no longer rests in
-            the public archive.
-          </p>
-          <Link
-            href="/blog"
-            className="inline-block px-4 py-2 rounded-sm bg-antique-leather text-vintage-cream font-chapter text-xs tracking-[0.16em]"
-          >
-            RETURN TO JOURNAL
-          </Link>
-        </div>
-      </main>
+      <>
+        <div
+          id="chronicles-ssr-article"
+          className="sr-only"
+          suppressHydrationWarning
+        />
+        <main className="min-h-screen bg-[#100D09] text-vintage-cream flex items-center justify-center p-6">
+          <div className="parchment-page-surface text-dark-ink border-2 border-antique-leather rounded-md p-8 max-w-md text-center space-y-4">
+            <p className="font-chapter text-xs tracking-[0.22em] text-muted-brown uppercase">
+              Missing Folio · 404
+            </p>
+            <h1 className="font-chapter text-xl tracking-[0.14em]">
+              CHRONICLE NOT FOUND
+            </h1>
+            <p className="font-fell italic text-sm text-muted-brown">
+              This journal entry has not been published or no longer rests in
+              the public archive.
+            </p>
+            <Link
+              href="/blog"
+              className="inline-block px-4 py-2 rounded-sm bg-antique-leather text-vintage-cream font-chapter text-xs tracking-[0.16em]"
+            >
+              RETURN TO JOURNAL
+            </Link>
+          </div>
+        </main>
+      </>
     );
   }
 
   if (!article) {
     return (
-      <main className="min-h-screen bg-[#100D09] text-antique-gold flex items-center justify-center p-6">
-        <p className="font-chapter text-xs tracking-[0.25em] uppercase">
-          Unsealing Chronicle...
-        </p>
-      </main>
+      <>
+        <div
+          id="chronicles-ssr-article"
+          className="sr-only"
+          suppressHydrationWarning
+        />
+        <main className="min-h-screen bg-[#100D09] text-antique-gold flex items-center justify-center p-6">
+          <p className="font-chapter text-xs tracking-[0.25em] uppercase">
+            Unsealing Chronicle...
+          </p>
+        </main>
+      </>
     );
   }
 
-  return <BlogArticleBook article={article} settings={settings} />;
+  return (
+    <>
+      <div
+        id="chronicles-ssr-article"
+        className="sr-only"
+        suppressHydrationWarning
+      />
+      <BlogArticleBook article={article} settings={settings} />
+    </>
+  );
 }

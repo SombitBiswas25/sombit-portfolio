@@ -23,6 +23,8 @@ body {
   min-height: 100%;
   background-color: #100D09;
   color: #292018;
+  overflow-x: clip;
+  overscroll-behavior-x: none;
 }
 
 /* Antique historical atlas dark background surface */
@@ -102,13 +104,16 @@ body {
   font-weight: 600;
 }
 
-/* StPageFlip override to ensure interactive elements remain crisp */
+/* StPageFlip override to ensure interactive elements remain crisp and turning leaves never clip */
 .stf__parent {
   perspective: 2200px !important;
+  overflow: visible !important;
 }
 
-.stf__wrapper {
+.stf__wrapper,
+.stf__block {
   margin: 0 auto;
+  overflow: visible !important;
 }
 
 .stf__item {
@@ -370,10 +375,17 @@ body {
 
 .chronicle-prose img {
   max-width: 100%;
+  max-height: 280px;
+  width: auto;
   height: auto;
+  object-fit: contain;
   border-radius: 2px;
   margin: 0.4rem auto;
   display: block;
+}
+
+.chronicle-prose figure img {
+  max-height: 250px;
 }
 
 .chronicle-prose figcaption {

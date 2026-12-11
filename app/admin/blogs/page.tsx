@@ -9,13 +9,32 @@ function BlogsAdminContent() {
   const searchParams = useSearchParams();
   const rawView = searchParams.get("view") || "blogs";
   const view = (
-    ["blogs", "categories", "tags", "media", "settings"].includes(rawView)
+    [
+      "blogs",
+      "drafts",
+      "comments",
+      "categories",
+      "tags",
+      "media",
+      "settings",
+    ].includes(rawView)
       ? rawView
       : "blogs"
-  ) as "blogs" | "categories" | "tags" | "media" | "settings";
+  ) as
+    | "blogs"
+    | "drafts"
+    | "comments"
+    | "categories"
+    | "tags"
+    | "media"
+    | "settings";
 
   const activePath =
-    view === "blogs" ? "/admin/blogs" : `/admin/blogs?view=${view}`;
+    view === "blogs"
+      ? "/admin/blogs"
+      : view === "drafts"
+      ? "/admin/blogs/drafts"
+      : `/admin/blogs?view=${view}`;
 
   return (
     <AdminShell activePath={activePath} pageTitle="BLOG MANAGEMENT">

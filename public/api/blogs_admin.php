@@ -155,6 +155,51 @@ if ($method === 'GET') {
         exit;
     }
 
+    if ($action === 'comments') {
+        $cRows = $pdo->query(
+            'SELECT c.id, c.blog_id, c.author_name, c.comment_text, c.status, c.created_at,
+                    b.title AS blog_title, b.slug AS blog_slug
+             FROM blog_comments c
+             JOIN blogs b ON b.id = c.blog_id
+             ORDER BY datetime(c.created_at) DESC, c.id DESC
+             LIMIT 200'
+        )->fetchAll();
+
+        echo json_encode([
+            'ok'       => true,
+            'comments' => array_map(static fn($c) => [
+                'id'          => (int)$c['id'],
+                'blogId'      => (int)$c['blog_id'],
+                'blogTitle'   => $c['blog_title'],
+                'blogSlug'    => $c['blog_slug'],
+                'authorName'  => $c['author_name'],
+                'commentText' => $c['comment_text'],
+                'status'      => $c['status'],
+                'createdAt'   => $c['created_at'],
+            ], $cRows),
+        ]);
+        exit;
+    }
+
+    if ($action === 'check_slug') {
+        $rawSlug = trim((string)($_GET['slug'] ?? ''));
+        $slug = slugify_text($rawSlug);
+        $excludeId = (int)($_GET['exclude_id'] ?? 0);
+        if ($slug === '' || !preg_match('/^[a-z0-9-]+$/', $slug)) {
+            echo json_encode(['ok' => true, 'available' => false, 'slug' => $slug]);
+            exit;
+        }
+        $chk = $pdo->prepare('SELECT id FROM blogs WHERE slug = ? AND id != ? LIMIT 1');
+        $chk->execute([$slug, $excludeId]);
+        $exists = (bool)$chk->fetchColumn();
+        echo json_encode([
+            'ok'        => true,
+            'available' => !$exists,
+            'slug'      => $slug,
+        ]);
+        exit;
+    }
+
     if ($action === 'get' || $action === 'preview') {
         $id = (int)($_GET['id'] ?? 0);
         if ($id <= 0) {
@@ -197,6 +242,10 @@ if ($method === 'GET') {
                 'seoTitle'           => $r['seo_title'],
                 'seoDescription'     => $r['seo_description'],
                 'seoKeywords'        => $r['seo_keywords'],
+                'focusKeyword'       => (string)($r['focus_keyword'] ?? ''),
+                'canonicalUrl'       => (string)($r['canonical_url'] ?? ''),
+                'ogImage'            => (string)($r['og_image'] ?? ''),
+                'metaRobots'         => (string)($r['meta_robots'] ?? 'index, follow'),
                 'publishedAt'        => $r['published_at'],
                 'createdAt'          => $r['created_at'],
                 'updatedAt'          => $r['updated_at'],
@@ -247,23 +296,29 @@ if ($action === 'save') {
     $seoTitle = mb_substr(trim((string)($body['seoTitle'] ?? '')), 0, 180);
     $seoDesc = mb_substr(trim((string)($body['seoDescription'] ?? '')), 0, 320);
     $seoKeywords = mb_substr(trim((string)($body['seoKeywords'] ?? '')), 0, 300);
+    $focusKeyword = mb_substr(trim((string)($body['focusKeyword'] ?? '')), 0, 120);
+    $canonicalUrl = sanitize_canonical_url(isset($body['canonicalUrl']) ? (string)$body['canonicalUrl'] : '');
+    $ogImage = sanitize_safe_url((string)($body['ogImage'] ?? ''));
+    $metaRobots = sanitize_meta_robots(isset($body['metaRobots']) ? (string)$body['metaRobots'] : 'index, follow');
     $publishedAtInput = isset($body['publishedAt']) ? (string)$body['publishedAt'] : null;
     $tagsInput = is_array($body['tags'] ?? null) ? $body['tags'] : [];
 
+    if (!in_array($status, ['DRAFT', 'PUBLISHED', 'SCHEDULED', 'ARCHIVED'], true)) {
+        json_fail(422, 'Invalid publication status.');
+    }
     if (mb_strlen($title) < 2) {
         json_fail(422, 'Blog title is required (at least 2 characters).');
     }
     if ($slug === '' || !preg_match('/^[a-z0-9-]+$/', $slug)) {
         json_fail(422, 'A valid URL-friendly slug is required.');
     }
-    if (mb_strlen($excerpt) < 5) {
-        json_fail(422, 'Short description / excerpt is required (at least 5 characters).');
-    }
-    if ($content === '') {
-        json_fail(422, 'Main blog content cannot be empty.');
-    }
-    if (!in_array($status, ['DRAFT', 'PUBLISHED', 'SCHEDULED', 'ARCHIVED'], true)) {
-        json_fail(422, 'Invalid publication status.');
+    if ($status !== 'DRAFT') {
+        if (mb_strlen($excerpt) < 5) {
+            json_fail(422, 'Short description / excerpt is required (at least 5 characters).');
+        }
+        if ($content === '') {
+            json_fail(422, 'Main blog content cannot be empty.');
+        }
     }
 
     // Check category existence if provided
@@ -311,6 +366,7 @@ if ($action === 'save') {
                     cover_image = ?, cover_image_alt = ?, cover_image_caption = ?,
                     author_name = ?, category_id = ?, status = ?, is_featured = ?,
                     reading_time_minutes = ?, seo_title = ?, seo_description = ?, seo_keywords = ?,
+                    focus_keyword = ?, canonical_url = ?, og_image = ?, meta_robots = ?,
                     published_at = ?, updated_at = ?
                  WHERE id = ?'
             );
@@ -319,6 +375,7 @@ if ($action === 'save') {
                 $coverImage, $coverAlt, $coverCaption,
                 $authorName, $categoryId, $status, $isFeatured,
                 $readingMinutes, $seoTitle, $seoDesc, $seoKeywords,
+                $focusKeyword, $canonicalUrl, $ogImage, $metaRobots,
                 $publishedAt, $now, $id,
             ]);
             $blogId = $id;
@@ -329,14 +386,16 @@ if ($action === 'save') {
                     cover_image, cover_image_alt, cover_image_caption,
                     author_name, category_id, status, is_featured,
                     reading_time_minutes, seo_title, seo_description, seo_keywords,
+                    focus_keyword, canonical_url, og_image, meta_robots,
                     published_at, created_at, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
             );
             $ins->execute([
                 $title, $slug, $excerpt, $content,
                 $coverImage, $coverAlt, $coverCaption,
                 $authorName, $categoryId, $status, $isFeatured,
                 $readingMinutes, $seoTitle, $seoDesc, $seoKeywords,
+                $focusKeyword, $canonicalUrl, $ogImage, $metaRobots,
                 $publishedAt, $now, $now,
             ]);
             $blogId = (int)$pdo->lastInsertId();
@@ -502,13 +561,17 @@ if ($action === 'save_settings') {
     $authorName = mb_substr(trim((string)($body['authorName'] ?? '')), 0, 100);
     $journalHeading = mb_substr(trim((string)($body['journalHeading'] ?? '')), 0, 100);
     $journalSubtitle = mb_substr(trim((string)($body['journalSubtitle'] ?? '')), 0, 220);
+    $googleSiteVerification = mb_substr(trim((string)($body['googleSiteVerification'] ?? '')), 0, 120);
+    $bingSiteVerification = mb_substr(trim((string)($body['bingSiteVerification'] ?? '')), 0, 120);
+    $ga4Raw = mb_substr(trim((string)($body['ga4MeasurementId'] ?? '')), 0, 40);
+    $ga4MeasurementId = ($ga4Raw !== '' && preg_match('/^G-[A-Z0-9]+$/i', $ga4Raw)) ? strtoupper($ga4Raw) : '';
 
     if ($bookTitle === '' || $authorName === '' || $journalHeading === '') {
         json_fail(422, 'Book title, author name, and journal heading are required.');
     }
 
     $upd = $pdo->prepare(
-        'UPDATE blog_settings SET book_title = ?, book_subtitle = ?, author_name = ?, journal_heading = ?, journal_subtitle = ?, updated_at = ? WHERE id = 1'
+        'UPDATE blog_settings SET book_title = ?, book_subtitle = ?, author_name = ?, journal_heading = ?, journal_subtitle = ?, google_site_verification = ?, bing_site_verification = ?, ga4_measurement_id = ?, updated_at = ? WHERE id = 1'
     );
     $upd->execute([
         $bookTitle,
@@ -516,10 +579,34 @@ if ($action === 'save_settings') {
         $authorName,
         $journalHeading,
         $journalSubtitle,
+        $googleSiteVerification,
+        $bingSiteVerification,
+        $ga4MeasurementId,
         gmdate('Y-m-d H:i:s'),
     ]);
 
     echo json_encode(['ok' => true, 'message' => 'Journal book settings saved.']);
+    exit;
+}
+
+if ($action === 'toggle_comment') {
+    $id = (int)($body['id'] ?? 0);
+    $status = (string)($body['status'] ?? '');
+    if ($id <= 0 || !in_array($status, ['APPROVED', 'HIDDEN'], true)) {
+        json_fail(422, 'Invalid comment id or status.');
+    }
+    $pdo->prepare('UPDATE blog_comments SET status = ? WHERE id = ?')->execute([$status, $id]);
+    echo json_encode(['ok' => true, 'status' => $status, 'message' => "Comment marked as {$status}."]);
+    exit;
+}
+
+if ($action === 'delete_comment') {
+    $id = (int)($body['id'] ?? 0);
+    if ($id <= 0) {
+        json_fail(422, 'Invalid comment id.');
+    }
+    $pdo->prepare('DELETE FROM blog_comments WHERE id = ?')->execute([$id]);
+    echo json_encode(['ok' => true, 'message' => 'Comment deleted.']);
     exit;
 }
 

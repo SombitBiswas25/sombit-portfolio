@@ -1,8 +1,12 @@
 User-agent: *
 Allow: /
+Allow: /journey
+Allow: /blog
+Allow: /_next/static/
 Disallow: /admin
 Disallow: /admin/
 Disallow: /api/
 Disallow: /storage/
+Disallow: /out/admin
 
 Sitemap: https://sombit.itztec.com/sitemap.xml

@@ -14,7 +14,7 @@ export function PersonalChapterLeft() {
       <div>
         <div className="text-center">
           <p className="font-chapter text-[10px] tracking-[0.26em] text-muted-brown uppercase">
-            Chapter VII · Beyond the Pages
+            Chapter VIII · Beyond the Pages
           </p>
           <h2 className="font-chapter text-lg sm:text-xl tracking-[0.12em] text-dark-ink mt-0.5">
             THE PERSON BEHIND THE PROFESSION
@@ -64,7 +64,7 @@ export function PersonalChapterRight() {
             Curiosity &amp; Horizon
           </h3>
           <span className="font-hand text-sm text-muted-brown">
-            Folio VII-B
+            Folio VIII-B
           </span>
         </div>
 

@@ -5,6 +5,7 @@ require_once dirname(__DIR__, 2) . '/storage/blog_db.php';
 
 header('Content-Type: application/json; charset=UTF-8');
 header('X-Content-Type-Options: nosniff');
+header('X-Robots-Tag: noindex, nofollow');
 header('Cache-Control: public, max-age=60');
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
@@ -178,6 +179,8 @@ if ($action === 'detail') {
     $nextStmt->execute([$pubDate, $pubDate, $id]);
     $nextArticle = $nextStmt->fetch() ?: null;
 
+    $relatedArticles = fetch_related_articles($pdo, $id, $row['category_id'] ? (int)$row['category_id'] : null, 3);
+
     echo json_encode([
         'ok'       => true,
         'settings' => $settings,
@@ -196,6 +199,10 @@ if ($action === 'detail') {
             'seoTitle'           => $row['seo_title'],
             'seoDescription'     => $row['seo_description'],
             'seoKeywords'        => $row['seo_keywords'],
+            'focusKeyword'       => (string)($row['focus_keyword'] ?? ''),
+            'canonicalUrl'       => (string)($row['canonical_url'] ?? ''),
+            'ogImage'            => (string)($row['og_image'] ?? ''),
+            'metaRobots'         => (string)($row['meta_robots'] ?? 'index, follow'),
             'publishedAt'        => $pubDate,
             'updatedAt'          => $row['updated_at'],
             'category'           => $row['category_id'] ? [
@@ -203,9 +210,11 @@ if ($action === 'detail') {
                 'name' => $row['category_name'],
                 'slug' => $row['category_slug'],
             ] : null,
-            'tags'        => $tagsMap[$id] ?? [],
-            'prevArticle' => $prevArticle,
-            'nextArticle' => $nextArticle,
+            'tags'            => $tagsMap[$id] ?? [],
+            'prevArticle'     => $prevArticle,
+            'nextArticle'     => $nextArticle,
+            'relatedArticles' => $relatedArticles,
+            'comments'        => fetch_approved_comments($pdo, $id, 100),
         ],
     ]);
     exit;

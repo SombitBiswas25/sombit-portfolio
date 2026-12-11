@@ -28,6 +28,8 @@ export function AuthorChapterLeft() {
               <img
                 src={author.portrait}
                 alt="Portrait of Sombit Biswas"
+                width={112}
+                height={128}
                 className="w-24 h-28 sm:w-28 sm:h-32 object-cover object-top sepia-[0.28] contrast-[1.04]"
               />
             </div>
@@ -68,6 +70,9 @@ export function AuthorChapterLeft() {
           <img
             src={author.signature}
             alt="Signature of Sombit Biswas"
+            width={140}
+            height={40}
+            loading="lazy"
             className="h-9 sm:h-10 w-auto ml-auto opacity-85 mix-blend-multiply"
           />
           <span className="block font-chapter text-[9px] tracking-[0.18em] text-muted-brown">

@@ -11,11 +11,12 @@ import { InkTypewriter } from "@/components/UI/InkTypewriter";
 const CHAPTER_ARCS = [
   { roman: "I", label: "The Author", note: "Curiosity & identity in CSE" },
   { roman: "II", label: "The Journey", note: "Diploma, B.Tech & continuous craft" },
-  { roman: "III", label: "Tools of Craft", note: "Frontend, backend, databases & tools" },
-  { roman: "IV", label: "Creations", note: "Ticket ML, GetTutor, Be A Coder & client work" },
-  { roman: "V", label: "Services", note: "Building dependable digital products" },
-  { roman: "VI", label: "Teaching", note: "Sharing knowledge with clarity" },
-  { roman: "VII", label: "Beyond Pages", note: "Purpose, curiosity & ambition" },
+  { roman: "III", label: "Work Experience", note: "Professional roles & client delivery" },
+  { roman: "IV", label: "Tools of Craft", note: "Frontend, backend, databases & tools" },
+  { roman: "V", label: "Creations", note: "Ticket ML, GetTutor, Be A Coder & client work" },
+  { roman: "VI", label: "Services", note: "Building dependable digital products" },
+  { roman: "VII", label: "Teaching", note: "Sharing knowledge with clarity" },
+  { roman: "VIII", label: "Beyond Pages", note: "Purpose, curiosity & ambition" },
 ];
 
 const JOURNEY_MILESTONES = [
@@ -78,7 +79,7 @@ export function EpilogueLeftPage({
         </div>
 
         <p className="font-fell italic text-xs text-center text-muted-brown mb-2.5">
-          Seven chapters woven into one ongoing pursuit of craft &amp; clarity.
+          Eight chapters woven into one ongoing pursuit of craft &amp; clarity.
         </p>
 
         <div className="space-y-1.5 border border-faded-sepia/40 bg-old-paper/20 p-2.5 rounded-sm">

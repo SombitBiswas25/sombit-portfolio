@@ -11,10 +11,21 @@ import {
   ChevronRight,
   Tag,
   FolderOpen,
+  MessageSquare,
+  Send,
   X,
 } from "lucide-react";
-import { BlogArticle, BlogSettings, DEFAULT_BLOG_SETTINGS } from "@/types/blog";
-import { paginateArticleHtml, toRomanNumeral } from "@/lib/blogPagination";
+import {
+  BlogArticle,
+  BlogComment,
+  BlogSettings,
+  DEFAULT_BLOG_SETTINGS,
+} from "@/types/blog";
+import {
+  computeArticleContentBox,
+  paginateArticleHtml,
+  toRomanNumeral,
+} from "@/lib/blogPagination";
 import { PageFlipEngine, PageFlipHandle } from "@/components/Book/PageFlipEngine";
 import { BookSpine } from "@/components/Book/BookSpine";
 import { ReadingProgress } from "@/components/Book/ReadingProgress";
@@ -36,21 +47,53 @@ export function BlogArticleBook({
   isPreview = false,
   onClosePreview,
 }: BlogArticleBookProps) {
-  const [isMobile, setIsMobile] = useState(false);
+  const [viewport, setViewport] = useState<{
+    width: number;
+    height: number;
+  } | null>(null);
   const [currentPageIndex, setCurrentPageIndex] = useState(0);
   const [soundEnabled, setSoundEnabled] = useState(false);
+  const [fontsVersion, setFontsVersion] = useState(0);
+  const [imageDimensions, setImageDimensions] = useState<
+    Record<string, { width: number; height: number }>
+  >({});
   const [paginatedBody, setPaginatedBody] = useState<
     { pageNumber: number; htmlBlocks: string[] }[]
   >([]);
+  const [comments, setComments] = useState<BlogComment[]>(
+    () => article.comments || []
+  );
+  const [commentAuthor, setCommentAuthor] = useState("");
+  const [commentText, setCommentText] = useState("");
+  const [commentWebsite, setCommentWebsite] = useState("");
+  const [commentSubmitting, setCommentSubmitting] = useState(false);
+  const [commentStatus, setCommentStatus] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+
+  const isMobile = viewport ? viewport.width < 768 : false;
 
   const flipEngineRef = useRef<PageFlipHandle>(null);
   const turnAudioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
-    const check = () => setIsMobile(window.innerWidth < 768);
-    check();
-    window.addEventListener("resize", check);
-    return () => window.removeEventListener("resize", check);
+    const update = () =>
+      setViewport({ width: window.innerWidth, height: window.innerHeight });
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, []);
+
+  useEffect(() => {
+    if (typeof document === "undefined" || !("fonts" in document)) return;
+    let active = true;
+    void document.fonts.ready.then(() => {
+      if (active) setFontsVersion((v) => v + 1);
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -61,14 +104,86 @@ export function BlogArticleBook({
   }, []);
 
   useEffect(() => {
-    const pages = paginateArticleHtml(
-      article.content,
-      isMobile ? 560 : 720,
-      isMobile ? 640 : 880
-    );
-    setPaginatedBody(pages);
     setCurrentPageIndex(0);
-  }, [article.content, isMobile]);
+    setComments(article.comments || []);
+    setCommentStatus(null);
+  }, [article.id, article.content, article.comments]);
+
+  useEffect(() => {
+    if (isPreview || !article.slug) return;
+    let active = true;
+    fetch(`/api/blog_comments.php?slug=${encodeURIComponent(article.slug)}`, {
+      cache: "no-store",
+    })
+      .then((res) => res.json().then((d) => ({ ok: res.ok, d })))
+      .then(({ ok, d }) => {
+        if (active && ok && d.ok && Array.isArray(d.comments)) {
+          setComments(d.comments);
+        }
+      })
+      .catch(() => {
+        // keep SSR comments on network error
+      });
+    return () => {
+      active = false;
+    };
+  }, [article.slug, isPreview]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    let active = true;
+    const doc = new DOMParser().parseFromString(article.content, "text/html");
+    const srcs = Array.from(doc.querySelectorAll("img"))
+      .map((img) => img.getAttribute("src") || "")
+      .filter(Boolean);
+
+    if (srcs.length === 0) {
+      setImageDimensions({});
+      return;
+    }
+
+    const immediate: Record<string, { width: number; height: number }> = {};
+    const pending: HTMLImageElement[] = [];
+
+    for (const src of Array.from(new Set(srcs))) {
+      const probe = new window.Image();
+      probe.src = src;
+      if (probe.complete && probe.naturalWidth > 0) {
+        immediate[src] = {
+          width: probe.naturalWidth,
+          height: probe.naturalHeight,
+        };
+      } else {
+        probe.onload = () => {
+          if (!active || probe.naturalWidth <= 0) return;
+          setImageDimensions((prev) => ({
+            ...prev,
+            [src]: { width: probe.naturalWidth, height: probe.naturalHeight },
+          }));
+        };
+        pending.push(probe);
+      }
+    }
+
+    setImageDimensions(immediate);
+
+    return () => {
+      active = false;
+      pending.forEach((img) => {
+        img.onload = null;
+      });
+    };
+  }, [article.content]);
+
+  useEffect(() => {
+    if (!viewport) return;
+    const box = computeArticleContentBox(viewport.width, viewport.height);
+    const pages = paginateArticleHtml(article.content, {
+      ...box,
+      imageDimensions,
+    });
+    setPaginatedBody(pages);
+  }, [article.content, viewport, imageDimensions, fontsVersion]);
 
   const playTurnSound = useCallback(() => {
     if (!soundEnabled || !turnAudioRef.current) return;
@@ -93,7 +208,91 @@ export function BlogArticleBook({
     }
   }, [article.publishedAt, article.createdAt]);
 
-  // Build book pages array: Page 0 (Article Title Plate), Pages 1..N (Article Content), Closing Page if odd on desktop
+  const paginatedComments = useMemo(() => {
+    if (comments.length === 0) return [[] as BlogComment[]];
+    const pages: BlogComment[][] = [];
+    let current: BlogComment[] = [];
+    let weight = 0;
+    const maxWeight = isMobile ? 420 : 560;
+
+    for (const c of comments) {
+      const entryWeight = 95 + c.commentText.length;
+      if (current.length > 0 && (current.length >= 3 || weight + entryWeight > maxWeight)) {
+        pages.push(current);
+        current = [];
+        weight = 0;
+      }
+      current.push(c);
+      weight += entryWeight;
+    }
+    if (current.length > 0) {
+      pages.push(current);
+    }
+    return pages;
+  }, [comments, isMobile]);
+
+  const handleSubmitComment = useCallback(
+    async (e: React.FormEvent) => {
+      e.preventDefault();
+      if (isPreview) return;
+
+      const name = commentAuthor.trim();
+      const body = commentText.trim();
+      if (name.length < 2) {
+        setCommentStatus({
+          type: "error",
+          text: "Please enter your name (at least 2 characters).",
+        });
+        return;
+      }
+      if (body.length < 2) {
+        setCommentStatus({
+          type: "error",
+          text: "Please write a comment (at least 2 characters).",
+        });
+        return;
+      }
+
+      setCommentSubmitting(true);
+      setCommentStatus(null);
+      try {
+        const res = await fetch("/api/blog_comments.php", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            slug: article.slug,
+            blogId: article.id,
+            authorName: name,
+            commentText: body,
+            website: commentWebsite,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          throw new Error(data.error || "Could not submit comment.");
+        }
+        if (data.comment) {
+          setComments((prev) => [data.comment as BlogComment, ...prev]);
+        }
+        setCommentText("");
+        setCommentStatus({
+          type: "success",
+          text: data.message || "Your comment has been added.",
+        });
+      } catch (err) {
+        setCommentStatus({
+          type: "error",
+          text:
+            err instanceof Error ? err.message : "Could not submit comment.",
+        });
+      } finally {
+        setCommentSubmitting(false);
+      }
+    },
+    [isPreview, commentAuthor, commentText, commentWebsite, article.slug, article.id]
+  );
+
+  // Build book pages array: Page 0 (Title Plate), Pages 1..N (Content), Colophon, Comment Form, Comment Pages, Closing Endpaper if odd on desktop
   const bookLeaves = useMemo(() => {
     const totalContentPages = Math.max(1, paginatedBody.length);
     const leaves: React.ReactNode[] = [];
@@ -141,6 +340,9 @@ export function BlogArticleBook({
                 <img
                   src={article.coverImage}
                   alt={article.coverImageAlt || article.title}
+                  width={640}
+                  height={320}
+                  decoding="async"
                   className="w-full h-36 sm:h-44 object-cover rounded-sm"
                 />
                 {article.coverImageCaption && (
@@ -260,6 +462,38 @@ export function BlogArticleBook({
               </div>
             )}
 
+            {!isPreview &&
+              article.relatedArticles &&
+              article.relatedArticles.filter(
+                (r) =>
+                  r.slug !== article.prevArticle?.slug &&
+                  r.slug !== article.nextArticle?.slug
+              ).length > 0 && (
+                <div className="space-y-1.5 text-left pt-1">
+                  <p className="font-chapter text-[9px] tracking-[0.2em] text-muted-brown uppercase">
+                    Related Chronicles
+                  </p>
+                  {article.relatedArticles
+                    .filter(
+                      (r) =>
+                        r.slug !== article.prevArticle?.slug &&
+                        r.slug !== article.nextArticle?.slug
+                    )
+                    .slice(0, 2)
+                    .map((rel) => (
+                      <a
+                        key={rel.slug}
+                        href={`/blog/${rel.slug}`}
+                        className="block p-2 border border-faded-sepia/40 bg-vintage-cream/55 hover:bg-old-paper/45 rounded-sm transition-colors"
+                      >
+                        <span className="block font-heading font-bold text-xs text-dark-ink truncate">
+                          {rel.title}
+                        </span>
+                      </a>
+                    ))}
+                </div>
+              )}
+
             {!isPreview && (
               <div className="pt-2 flex flex-wrap items-center justify-center gap-2">
                 <Link
@@ -287,6 +521,220 @@ export function BlogArticleBook({
       </ArticleLeafFrame>
     );
 
+    // Reader Comment Form & Subsequent Comment Pages
+    if (!isPreview) {
+      const formLeafIdx = leaves.length;
+      const firstCommentLeafIdx = formLeafIdx + 1;
+      leaves.push(
+        <ArticleLeafFrame
+          key="comment-form"
+          pageIndex={formLeafIdx}
+          romanPage={toRomanNumeral(formLeafIdx + 1)}
+          headerTitle="Reader's Margin · Leave a Comment"
+          side={isMobile ? "single" : formLeafIdx % 2 === 0 ? "left" : "right"}
+        >
+          <div
+            data-no-flip="true"
+            className="h-full flex flex-col justify-between py-1"
+          >
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <p className="font-chapter text-[10px] tracking-[0.22em] text-muted-brown uppercase">
+                  Reader&apos;s Note
+                </p>
+                <span className="inline-flex items-center gap-1 font-fell italic text-xs text-antique-leather">
+                  <MessageSquare className="w-3.5 h-3.5" />
+                  {comments.length}{" "}
+                  {comments.length === 1 ? "Comment" : "Comments"}
+                </span>
+              </div>
+              <h2 className="font-chapter text-base sm:text-lg tracking-[0.12em] text-dark-ink mt-0.5">
+                LEAVE A COMMENT
+              </h2>
+              <VintageDivider variant="ornate" className="my-2" />
+
+              <form onSubmit={handleSubmitComment} className="space-y-2.5">
+                <input
+                  type="text"
+                  name="website"
+                  value={commentWebsite}
+                  onChange={(e) => setCommentWebsite(e.target.value)}
+                  tabIndex={-1}
+                  autoComplete="off"
+                  className="hidden"
+                  aria-hidden="true"
+                />
+
+                <div>
+                  <label className="block font-chapter text-[9.5px] tracking-[0.16em] uppercase text-muted-brown mb-1">
+                    Your Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    minLength={2}
+                    maxLength={60}
+                    value={commentAuthor}
+                    onChange={(e) => setCommentAuthor(e.target.value)}
+                    placeholder="Enter your name"
+                    className="w-full px-2.5 py-1.5 rounded-sm border border-faded-sepia/65 bg-vintage-cream/85 text-dark-ink font-ui text-xs focus:outline-none focus:border-antique-leather"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="font-chapter text-[9.5px] tracking-[0.16em] uppercase text-muted-brown">
+                      Your Comment *
+                    </label>
+                    <span className="font-ui text-[10px] text-muted-brown">
+                      {commentText.length}/1000
+                    </span>
+                  </div>
+                  <textarea
+                    rows={4}
+                    required
+                    minLength={2}
+                    maxLength={1000}
+                    value={commentText}
+                    onChange={(e) => setCommentText(e.target.value)}
+                    placeholder="Write your thoughts about this chronicle..."
+                    className="w-full px-2.5 py-1.5 rounded-sm border border-faded-sepia/65 bg-vintage-cream/85 text-dark-ink font-body text-xs leading-relaxed focus:outline-none focus:border-antique-leather resize-none"
+                  />
+                </div>
+
+                {commentStatus && (
+                  <p
+                    role="status"
+                    className={`px-2.5 py-1.5 rounded-sm border text-[11px] font-ui ${
+                      commentStatus.type === "error"
+                        ? "border-[#7C3427]/55 bg-[#7C3427]/10 text-[#68251a]"
+                        : "border-antique-leather/50 bg-antique-gold/25 text-dark-ink"
+                    }`}
+                  >
+                    {commentStatus.text}
+                  </p>
+                )}
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <button
+                    type="submit"
+                    disabled={commentSubmitting}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-sm bg-antique-leather text-vintage-cream hover:bg-deep-leather text-xs font-chapter tracking-[0.14em] disabled:opacity-60"
+                  >
+                    <Send className="w-3 h-3 text-antique-gold" />
+                    <span>{commentSubmitting ? "POSTING..." : "POST COMMENT"}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      flipEngineRef.current?.flipToPage(firstCommentLeafIdx)
+                    }
+                    className="font-fell italic text-xs text-antique-leather hover:underline"
+                  >
+                    View comments ({comments.length}) →
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <p className="font-hand text-xs text-muted-brown pt-2 border-t border-faded-sepia/25">
+              Reader notes appear on the following{" "}
+              {paginatedComments.length === 1 ? "page" : "pages"}.
+            </p>
+          </div>
+        </ArticleLeafFrame>
+      );
+
+      paginatedComments.forEach((group, cIdx) => {
+        const leafIdx = leaves.length;
+        leaves.push(
+          <ArticleLeafFrame
+            key={`comments-${cIdx}`}
+            pageIndex={leafIdx}
+            romanPage={toRomanNumeral(leafIdx + 1)}
+            headerTitle={`Reader Comments${
+              paginatedComments.length > 1
+                ? ` · Page ${cIdx + 1} of ${paginatedComments.length}`
+                : ""
+            }`}
+            side={isMobile ? "single" : leafIdx % 2 === 0 ? "left" : "right"}
+          >
+            <div className="h-full flex flex-col justify-between py-1">
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="font-chapter text-sm sm:text-base tracking-[0.12em] text-dark-ink">
+                    READER COMMENTS
+                  </h2>
+                  <span className="font-fell italic text-xs text-muted-brown">
+                    {comments.length}{" "}
+                    {comments.length === 1 ? "note" : "notes"}
+                  </span>
+                </div>
+                <VintageDivider variant="ornate" className="my-2" />
+
+                {group.length === 0 ? (
+                  <div className="mt-6 p-4 border border-dashed border-faded-sepia/50 bg-old-paper/20 rounded-sm text-center space-y-1.5">
+                    <MessageSquare className="w-5 h-5 text-muted-brown mx-auto opacity-70" />
+                    <p className="font-fell italic text-sm text-muted-brown">
+                      No comments yet on this chronicle.
+                    </p>
+                    <p className="font-body text-xs text-muted-brown/85">
+                      Be the first reader to share your thoughts using the
+                      comment form.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-2.5">
+                    {group.map((c) => {
+                      let dateLabel = c.createdAt.slice(0, 10);
+                      try {
+                        dateLabel = new Date(
+                          c.createdAt.replace(" ", "T") +
+                            (c.createdAt.includes("T") ? "" : "Z")
+                        ).toLocaleDateString("en-US", {
+                          month: "short",
+                          day: "numeric",
+                          year: "numeric",
+                        });
+                      } catch {
+                        // fallback to raw date prefix
+                      }
+
+                      return (
+                        <div
+                          key={c.id}
+                          className="p-2.5 border border-faded-sepia/45 bg-old-paper/25 rounded-sm space-y-1"
+                        >
+                          <div className="flex items-center justify-between gap-2 border-b border-faded-sepia/25 pb-1">
+                            <span className="font-heading font-bold text-xs sm:text-[13px] text-antique-leather truncate">
+                              {c.authorName}
+                            </span>
+                            <span className="font-fell italic text-[10.5px] text-muted-brown shrink-0">
+                              {dateLabel}
+                            </span>
+                          </div>
+                          <p className="font-body text-xs leading-relaxed text-dark-ink/95 whitespace-pre-wrap break-words">
+                            {c.commentText}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              <p className="font-fell italic text-[11px] text-muted-brown pt-2 border-t border-faded-sepia/25">
+                {cIdx < paginatedComments.length - 1
+                  ? "Turn the leaf to read earlier comments →"
+                  : "End of reader notes."}
+              </p>
+            </div>
+          </ArticleLeafFrame>
+        );
+      });
+    }
+
     if (!isMobile && leaves.length % 2 !== 0) {
       const idx = leaves.length;
       leaves.push(
@@ -312,19 +760,48 @@ export function BlogArticleBook({
     }
 
     return leaves;
-  }, [article, formattedDate, isMobile, isPreview, paginatedBody, settings.bookTitle]);
+  }, [
+    article,
+    formattedDate,
+    isMobile,
+    isPreview,
+    paginatedBody,
+    settings.bookTitle,
+    comments.length,
+    paginatedComments,
+    commentAuthor,
+    commentText,
+    commentWebsite,
+    commentSubmitting,
+    commentStatus,
+    handleSubmitComment,
+  ]);
 
   // Keyboard navigation
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && isPreview && onClosePreview) {
+        onClosePreview();
+        return;
+      }
+
+      const activeEl = document.activeElement as HTMLElement | null;
+      const activeTag = (activeEl?.tagName || "").toLowerCase();
+      if (
+        activeTag === "input" ||
+        activeTag === "textarea" ||
+        activeTag === "select" ||
+        activeEl?.isContentEditable
+      ) {
+        return;
+      }
+
       if (e.key === "ArrowRight") {
         e.preventDefault();
         flipEngineRef.current?.flipNext();
       } else if (e.key === "ArrowLeft") {
         e.preventDefault();
         flipEngineRef.current?.flipPrev();
-      } else if (e.key === "Escape" && isPreview && onClosePreview) {
-        onClosePreview();
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -337,7 +814,7 @@ export function BlogArticleBook({
     <main
       className={`${
         isPreview ? "fixed inset-0 z-50" : "relative min-h-screen"
-      } w-full bg-[#100D09] flex flex-col items-center justify-center overflow-x-hidden py-3 px-2 sm:px-4`}
+      } w-full bg-[#100D09] flex flex-col items-center justify-center overflow-x-clip py-3 px-2 sm:px-4`}
     >
       <WorldMapBackdrop variant="book" />
 
@@ -383,7 +860,9 @@ export function BlogArticleBook({
           <ReadingProgress
             currentPageIndex={Math.min(currentPageIndex, totalLeaves - 1)}
             totalPages={totalLeaves}
-            romanPage={toRomanNumeral(currentPageIndex + 1)}
+            romanPage={toRomanNumeral(
+              Math.min(currentPageIndex, Math.max(0, totalLeaves - 1)) + 1
+            )}
           />
 
           <div className="flex items-center gap-2">
@@ -410,9 +889,47 @@ export function BlogArticleBook({
           </div>
         </div>
 
+        {/* Semantic Breadcrumb Navigation */}
+        {!isPreview && (
+          <nav
+            aria-label="Breadcrumb"
+            className="w-full max-w-[1060px] mx-auto px-3 pb-1 text-[11px] font-ui text-parchment/75"
+          >
+            <ol className="flex flex-wrap items-center gap-1.5">
+              <li>
+                <Link href="/" className="hover:text-antique-gold transition-colors">
+                  Home
+                </Link>
+              </li>
+              <li aria-hidden="true">/</li>
+              <li>
+                <Link href="/journey" className="hover:text-antique-gold transition-colors">
+                  My Journey
+                </Link>
+              </li>
+              <li aria-hidden="true">/</li>
+              <li>
+                <Link href="/blog" className="hover:text-antique-gold transition-colors">
+                  My Blog
+                </Link>
+              </li>
+              {article.category && (
+                <>
+                  <li aria-hidden="true">/</li>
+                  <li className="text-parchment/85">{article.category.name}</li>
+                </>
+              )}
+              <li aria-hidden="true">/</li>
+              <li aria-current="page" className="text-antique-gold truncate max-w-[220px] sm:max-w-xs">
+                {article.title}
+              </li>
+            </ol>
+          </nav>
+        )}
+
         {/* Open Leather Journal Book Frame */}
         <div
-          className="relative rounded-lg p-2 sm:p-3.5 shadow-book-open border border-black/85"
+          className="relative z-20 rounded-lg p-2 sm:p-3.5 shadow-book-open border border-black/85"
           style={{
             backgroundImage: "url('/textures/leather-back.jpg')",
             backgroundSize: "cover",
@@ -441,17 +958,22 @@ export function BlogArticleBook({
             </>
           )}
 
-          <div className="relative z-10 rounded-sm overflow-hidden">
-            <PageFlipEngine
-              key={`${article.id}-${totalLeaves}-${isMobile ? "m" : "d"}`}
-              ref={flipEngineRef}
-              isMobile={isMobile}
-              onPageChange={(idx) => setCurrentPageIndex(idx)}
-              onFlipStart={playTurnSound}
-              initialPage={0}
-            >
-              {bookLeaves}
-            </PageFlipEngine>
+          <div className="relative z-10 py-28 -my-28 px-4 sm:px-8 -mx-4 sm:-mx-8 overflow-hidden pointer-events-none">
+            <div className="pointer-events-auto rounded-sm">
+              <PageFlipEngine
+                key={`${article.id}-${totalLeaves}-${isMobile ? "m" : "d"}`}
+                ref={flipEngineRef}
+                isMobile={isMobile}
+                onPageChange={(idx) => setCurrentPageIndex(idx)}
+                onFlipStart={playTurnSound}
+                initialPage={Math.min(
+                  currentPageIndex,
+                  Math.max(0, totalLeaves - 1)
+                )}
+              >
+                {bookLeaves}
+              </PageFlipEngine>
+            </div>
           </div>
         </div>
 

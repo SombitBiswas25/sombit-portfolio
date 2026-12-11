@@ -101,11 +101,35 @@ function run_blog_migrations(PDO $pdo): void
             updated_at TEXT NOT NULL
         );
 
+        CREATE TABLE IF NOT EXISTS blog_comments (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            blog_id INTEGER NOT NULL REFERENCES blogs(id) ON DELETE CASCADE,
+            author_name TEXT NOT NULL,
+            comment_text TEXT NOT NULL,
+            status TEXT NOT NULL CHECK(status IN ('APPROVED', 'HIDDEN')) DEFAULT 'APPROVED',
+            ip_hash TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL
+        );
+
         CREATE INDEX IF NOT EXISTS idx_blogs_status_pub ON blogs(status, published_at DESC);
         CREATE INDEX IF NOT EXISTS idx_blogs_category ON blogs(category_id);
         CREATE INDEX IF NOT EXISTS idx_blogs_featured ON blogs(is_featured);
         CREATE INDEX IF NOT EXISTS idx_blog_media_blog ON blog_media(blog_id);
+        CREATE INDEX IF NOT EXISTS idx_blog_comments_blog_created ON blog_comments(blog_id, status, created_at DESC);
 SQL);
+
+    ensure_table_columns($pdo, 'blogs', [
+        'focus_keyword' => "TEXT NOT NULL DEFAULT ''",
+        'canonical_url' => "TEXT NOT NULL DEFAULT ''",
+        'og_image'      => "TEXT NOT NULL DEFAULT ''",
+        'meta_robots'   => "TEXT NOT NULL DEFAULT 'index, follow'",
+    ]);
+
+    ensure_table_columns($pdo, 'blog_settings', [
+        'google_site_verification' => "TEXT NOT NULL DEFAULT ''",
+        'bing_site_verification'   => "TEXT NOT NULL DEFAULT ''",
+        'ga4_measurement_id'       => "TEXT NOT NULL DEFAULT ''",
+    ]);
 
     // Seed default book settings row if missing (no fake blog articles!)
     $stmt = $pdo->query('SELECT COUNT(*) FROM blog_settings WHERE id = 1');
@@ -142,6 +166,104 @@ SQL);
             $insCat->execute([$row[0], $row[1], $row[2], $now, $now]);
         }
     }
+}
+
+function ensure_table_columns(PDO $pdo, string $table, array $columns): void
+{
+    $existing = [];
+    foreach ($pdo->query("PRAGMA table_info({$table})")->fetchAll() as $col) {
+        if (isset($col['name'])) {
+            $existing[(string)$col['name']] = true;
+        }
+    }
+    foreach ($columns as $name => $definition) {
+        if (!isset($existing[$name])) {
+            $pdo->exec("ALTER TABLE {$table} ADD COLUMN {$name} {$definition}");
+        }
+    }
+}
+
+function sanitize_meta_robots(?string $input): string
+{
+    $val = strtolower(trim((string)$input));
+    $allowed = ['index, follow', 'noindex, follow', 'index, nofollow', 'noindex, nofollow'];
+    return in_array($val, $allowed, true) ? $val : 'index, follow';
+}
+
+function sanitize_canonical_url(?string $input): string
+{
+    $trimmed = mb_substr(trim((string)$input), 0, 400);
+    if ($trimmed === '') {
+        return '';
+    }
+    if (str_starts_with($trimmed, '/')) {
+        return 'https://sombit.itztec.com' . $trimmed;
+    }
+    $lower = strtolower($trimmed);
+    if (str_starts_with($lower, 'https://') || str_starts_with($lower, 'http://')) {
+        return filter_var($trimmed, FILTER_VALIDATE_URL) ? $trimmed : '';
+    }
+    return '';
+}
+
+function resolve_absolute_url(string $pathOrUrl, string $fallbackPath = '/images/sombit.png'): string
+{
+    $trimmed = trim($pathOrUrl);
+    if ($trimmed === '') {
+        $trimmed = $fallbackPath;
+    }
+    if (str_starts_with($trimmed, 'https://') || str_starts_with($trimmed, 'http://')) {
+        return $trimmed;
+    }
+    $clean = str_starts_with($trimmed, '/') ? $trimmed : '/' . $trimmed;
+    return 'https://sombit.itztec.com' . $clean;
+}
+
+function fetch_approved_comments(PDO $pdo, int $blogId, int $limit = 100): array
+{
+    $stmt = $pdo->prepare(
+        "SELECT id, blog_id, author_name, comment_text, created_at
+         FROM blog_comments
+         WHERE blog_id = ? AND status = 'APPROVED'
+         ORDER BY datetime(created_at) DESC, id DESC
+         LIMIT ?"
+    );
+    $stmt->execute([$blogId, max(1, min(200, $limit))]);
+    return array_map(static fn($r) => [
+        'id'          => (int)$r['id'],
+        'blogId'      => (int)$r['blog_id'],
+        'authorName'  => $r['author_name'],
+        'commentText' => $r['comment_text'],
+        'createdAt'   => $r['created_at'],
+    ], $stmt->fetchAll());
+}
+
+function fetch_related_articles(PDO $pdo, int $blogId, ?int $categoryId, int $limit = 3): array
+{
+    $visWhere = public_visibility_where('b');
+    $sql = "SELECT b.id, b.title, b.slug, b.excerpt, b.cover_image, b.cover_image_alt,
+                   b.published_at, b.created_at, c.name AS category_name
+            FROM blogs b
+            LEFT JOIN blog_categories c ON c.id = b.category_id
+            WHERE {$visWhere}
+              AND b.id != ?
+              AND COALESCE(b.meta_robots, 'index, follow') NOT LIKE '%noindex%'
+            ORDER BY (CASE WHEN b.category_id = ? THEN 0 ELSE 1 END) ASC,
+                     COALESCE(b.published_at, b.created_at) DESC,
+                     b.id DESC
+            LIMIT ?";
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute([$blogId, $categoryId ?? -1, max(1, min(6, $limit))]);
+    return array_map(static fn($r) => [
+        'id'            => (int)$r['id'],
+        'title'         => $r['title'],
+        'slug'          => $r['slug'],
+        'excerpt'       => $r['excerpt'],
+        'coverImage'    => $r['cover_image'],
+        'coverImageAlt' => $r['cover_image_alt'],
+        'publishedAt'   => $r['published_at'] ?: $r['created_at'],
+        'categoryName'  => $r['category_name'] ?? '',
+    ], $stmt->fetchAll());
 }
 
 function slugify_text(string $text): string
@@ -390,18 +512,24 @@ function get_blog_settings(PDO $pdo): array
     $row = $pdo->query('SELECT * FROM blog_settings WHERE id = 1')->fetch();
     if (!$row) {
         return [
-            'bookTitle'       => 'THE CHRONICLES OF SOMBIT',
-            'bookSubtitle'    => 'THOUGHTS, IDEAS, KNOWLEDGE & EXPERIENCES',
-            'authorName'      => 'SOMBIT BISWAS',
-            'journalHeading'  => 'THE JOURNAL',
-            'journalSubtitle' => 'Explore the thoughts and stories written over time.',
+            'bookTitle'              => 'THE CHRONICLES OF SOMBIT',
+            'bookSubtitle'           => 'THOUGHTS, IDEAS, KNOWLEDGE & EXPERIENCES',
+            'authorName'             => 'SOMBIT BISWAS',
+            'journalHeading'         => 'THE JOURNAL',
+            'journalSubtitle'        => 'Explore the thoughts and stories written over time.',
+            'googleSiteVerification' => '',
+            'bingSiteVerification'   => '',
+            'ga4MeasurementId'       => '',
         ];
     }
     return [
-        'bookTitle'       => $row['book_title'],
-        'bookSubtitle'    => $row['book_subtitle'],
-        'authorName'      => $row['author_name'],
-        'journalHeading'  => $row['journal_heading'],
-        'journalSubtitle' => $row['journal_subtitle'],
+        'bookTitle'              => $row['book_title'],
+        'bookSubtitle'           => $row['book_subtitle'],
+        'authorName'             => $row['author_name'],
+        'journalHeading'         => $row['journal_heading'],
+        'journalSubtitle'        => $row['journal_subtitle'],
+        'googleSiteVerification' => (string)($row['google_site_verification'] ?? ''),
+        'bingSiteVerification'   => (string)($row['bing_site_verification'] ?? ''),
+        'ga4MeasurementId'       => (string)($row['ga4_measurement_id'] ?? ''),
     ];
 }

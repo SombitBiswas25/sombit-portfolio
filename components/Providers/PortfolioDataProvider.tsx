@@ -53,6 +53,9 @@ function mergePortfolio(
     timeline: Array.isArray(override.timeline)
       ? override.timeline
       : base.timeline,
+    workExperience: Array.isArray(override.workExperience)
+      ? override.workExperience
+      : base.workExperience,
     skills: Array.isArray(override.skills) ? override.skills : base.skills,
     services: Array.isArray(override.services)
       ? override.services

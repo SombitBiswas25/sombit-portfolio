@@ -13,6 +13,7 @@ function send_json_headers(): void
     header('Content-Type: application/json; charset=UTF-8');
     header('X-Content-Type-Options: nosniff');
     header('X-Frame-Options: DENY');
+    header('X-Robots-Tag: noindex, nofollow');
     header('Cache-Control: no-store, no-cache, must-revalidate, private');
 }
 

@@ -9,6 +9,7 @@ import {
   BookOpen,
   LayoutDashboard,
   FileText,
+  FileEdit,
   FilePlus2,
   FolderTree,
   Tags,
@@ -289,6 +290,7 @@ export function AdminShell({
   const navItems = [
     { href: "/admin", label: "Portfolio Book", icon: LayoutDashboard, match: "/admin" },
     { href: "/admin/blogs", label: "All Blogs", icon: FileText, match: "/admin/blogs" },
+    { href: "/admin/blogs/drafts", label: "Drafts", icon: FileEdit, match: "/admin/blogs/drafts" },
     { href: "/admin/blogs/create", label: "Create New Blog", icon: FilePlus2, match: "/admin/blogs/create" },
     { href: "/admin/blogs?view=categories", label: "Categories", icon: FolderTree, match: "/admin/blogs?view=categories" },
     { href: "/admin/blogs?view=tags", label: "Tags", icon: Tags, match: "/admin/blogs?view=tags" },

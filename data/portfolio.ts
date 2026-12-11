@@ -8,6 +8,19 @@ export interface TimelineEntry {
   marginalia: string;
 }
 
+export interface WorkExperienceEntry {
+  id: string;
+  role: string;
+  company: string;
+  location: string;
+  employmentType: string;
+  period: string;
+  summary: string;
+  highlights: string[];
+  technologies: string[];
+  marginalia: string;
+}
+
 export type SkillLevel =
   | "PRACTICAL EXPERIENCE"
   | "WORKING KNOWLEDGE"
@@ -157,6 +170,57 @@ export const portfolioData = {
       marginalia: "The ink is still wet.",
     },
   ] as TimelineEntry[],
+
+  workExperience: [
+    {
+      id: "itztec-fullstack",
+      role: "Full-Stack Web Developer & Founder",
+      company: "ItzTec",
+      location: "[Editable Location]",
+      employmentType: "Freelance & Studio",
+      period: "[Editable Period]",
+      summary:
+        "Designing, architecting, and delivering custom websites, student portals, and full-stack web applications tailored to real client and business workflows.",
+      highlights: [
+        "Built responsive business storefronts, administrative consoles, and database-backed portals from discovery to deployment.",
+        "Engineered PHP/Laravel, React, and Next.js solutions with ongoing maintenance and technical consultation.",
+      ],
+      technologies: ["Next.js", "React", "PHP", "Laravel", "MySQL"],
+      marginalia: "Crafted for real users and dependable delivery.",
+    },
+    {
+      id: "programming-instructor",
+      role: "Programming Instructor & Technical Mentor",
+      company: "Independent & Educational Platforms",
+      location: "[Editable Location]",
+      employmentType: "Instruction",
+      period: "[Editable Period]",
+      summary:
+        "Mentoring aspiring developers from foundational programming concepts through hands-on full-stack application development.",
+      highlights: [
+        "Guided learners through practical coding projects, debugging sessions, and clean architectural habits.",
+        "Built educational web initiatives including Be A Coder and GetTutor to bridge structured learning and mentorship.",
+      ],
+      technologies: ["JavaScript", "Python", "HTML/CSS", "Git", "Firebase"],
+      marginalia: "Clarity in teaching deepens engineering craft.",
+    },
+    {
+      id: "applied-systems-builder",
+      role: "Applied Web & ML Systems Builder",
+      company: "Independent Engineering Practice",
+      location: "[Editable Location]",
+      employmentType: "Project Practice",
+      period: "Ongoing",
+      summary:
+        "Prototyping and shipping applied machine learning utilities and modern web platforms focused on practical utility.",
+      highlights: [
+        "Developed local FastAPI & Scikit-learn text classification pipelines for customer support ticket intelligence.",
+        "Designed accessible web interfaces combining clean structure, security hygiene, and maintainable backends.",
+      ],
+      technologies: ["Python", "FastAPI", "TypeScript", "Tailwind CSS", "SQL"],
+      marginalia: "Every prototype teaches a new trade.",
+    },
+  ] as WorkExperienceEntry[],
 
   skills: [
     {

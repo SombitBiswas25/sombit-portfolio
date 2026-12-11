@@ -1,5 +1,11 @@
 export type BlogStatus = "DRAFT" | "PUBLISHED" | "SCHEDULED" | "ARCHIVED";
 
+export type MetaRobotsOption =
+  | "index, follow"
+  | "noindex, follow"
+  | "index, nofollow"
+  | "noindex, nofollow";
+
 export interface BlogCategory {
   id: number;
   name: string;
@@ -21,6 +27,20 @@ export interface BlogSettings {
   authorName: string;
   journalHeading: string;
   journalSubtitle: string;
+  googleSiteVerification?: string;
+  bingSiteVerification?: string;
+  ga4MeasurementId?: string;
+}
+
+export interface RelatedBlogLink {
+  id: number;
+  title: string;
+  slug: string;
+  excerpt: string;
+  coverImage: string;
+  coverImageAlt: string;
+  publishedAt: string | null;
+  categoryName: string;
 }
 
 export interface BlogSummary {
@@ -43,14 +63,31 @@ export interface BlogSummary {
   tags: BlogTag[];
 }
 
+export interface BlogComment {
+  id: number;
+  blogId: number;
+  authorName: string;
+  commentText: string;
+  status?: "APPROVED" | "HIDDEN";
+  createdAt: string;
+  blogTitle?: string;
+  blogSlug?: string;
+}
+
 export interface BlogArticle extends BlogSummary {
   content: string;
   coverImageCaption: string;
   seoTitle: string;
   seoDescription: string;
   seoKeywords: string;
+  focusKeyword?: string;
+  canonicalUrl?: string;
+  ogImage?: string;
+  metaRobots?: MetaRobotsOption | string;
   prevArticle?: { title: string; slug: string } | null;
   nextArticle?: { title: string; slug: string } | null;
+  relatedArticles?: RelatedBlogLink[];
+  comments?: BlogComment[];
 }
 
 export interface BlogMediaItem {
@@ -73,4 +110,7 @@ export const DEFAULT_BLOG_SETTINGS: BlogSettings = {
   authorName: "SOMBIT BISWAS",
   journalHeading: "THE JOURNAL",
   journalSubtitle: "Explore the thoughts and stories written over time.",
+  googleSiteVerification: "",
+  bingSiteVerification: "",
+  ga4MeasurementId: "",
 };

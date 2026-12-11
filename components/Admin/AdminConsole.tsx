@@ -11,18 +11,25 @@ import {
   KeyRound,
   Upload,
 } from "lucide-react";
-import { portfolioData, SkillLevel, TimelineEntry } from "@/data/portfolio";
+import {
+  portfolioData,
+  SkillLevel,
+  TimelineEntry,
+  WorkExperienceEntry,
+} from "@/data/portfolio";
 import { ProjectItem, projectsData } from "@/data/projects";
 import {
   PortfolioState,
   usePortfolioData,
 } from "@/components/Providers/PortfolioDataProvider";
 import { AdminShell } from "./AdminShell";
+import { uploadImageFile } from "@/lib/uploadImage";
 
 type AdminTab =
   | "cover"
   | "author"
   | "journey"
+  | "experience"
   | "skills"
   | "projects"
   | "services"
@@ -35,11 +42,12 @@ const TABS: { id: AdminTab; label: string }[] = [
   { id: "cover", label: "Cover & Preface" },
   { id: "author", label: "I. Author" },
   { id: "journey", label: "II. Journey" },
-  { id: "skills", label: "III. Skills" },
-  { id: "projects", label: "IV. Projects" },
-  { id: "services", label: "V. Services" },
-  { id: "teaching", label: "VI. Teaching" },
-  { id: "beyond", label: "VII. Beyond" },
+  { id: "experience", label: "III. Experience" },
+  { id: "skills", label: "IV. Skills" },
+  { id: "projects", label: "V. Projects" },
+  { id: "services", label: "VI. Services" },
+  { id: "teaching", label: "VII. Teaching" },
+  { id: "beyond", label: "VIII. Beyond" },
   { id: "contact", label: "Contact" },
   { id: "security", label: "Security" },
 ];
@@ -610,10 +618,210 @@ export function AdminConsole() {
             </div>
           )}
 
+          {activeTab === "experience" && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between border-b border-faded-sepia/40 pb-2">
+                <h2 className="font-chapter text-lg tracking-[0.14em]">
+                  CHAPTER III — WORK EXPERIENCE
+                </h2>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDraftPortfolio({
+                      ...draftPortfolio,
+                      workExperience: [
+                        ...(draftPortfolio.workExperience || []),
+                        {
+                          id: `exp-${Date.now()}`,
+                          role: "New Role Title",
+                          company: "Organization / Studio",
+                          location: "[Editable Location]",
+                          employmentType: "Full-Time",
+                          period: "[Editable Period]",
+                          summary: "Describe your core responsibilities and scope.",
+                          highlights: ["Key achievement or delivered system."],
+                          technologies: ["Next.js", "TypeScript"],
+                          marginalia: "Margin note.",
+                        } satisfies WorkExperienceEntry,
+                      ],
+                    })
+                  }
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm border border-antique-leather bg-antique-leather text-vintage-cream text-xs font-ui"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Experience</span>
+                </button>
+              </div>
+
+              <div className="space-y-4">
+                {(draftPortfolio.workExperience || []).map((item, idx) => (
+                  <div
+                    key={item.id}
+                    className="p-4 border border-faded-sepia/50 bg-old-paper/25 rounded-sm space-y-3"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-chapter text-xs text-antique-leather">
+                        EXPERIENCE #{idx + 1}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDraftPortfolio({
+                            ...draftPortfolio,
+                            workExperience: (
+                              draftPortfolio.workExperience || []
+                            ).filter((_, i) => i !== idx),
+                          })
+                        }
+                        className="inline-flex items-center gap-1 text-xs text-[#7C3427] hover:underline font-ui"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Remove</span>
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <Field
+                        label="Role / Position"
+                        value={item.role}
+                        onChange={(v) => {
+                          const next = [...(draftPortfolio.workExperience || [])];
+                          next[idx] = { ...item, role: v };
+                          setDraftPortfolio({
+                            ...draftPortfolio,
+                            workExperience: next,
+                          });
+                        }}
+                      />
+                      <Field
+                        label="Company / Studio"
+                        value={item.company}
+                        onChange={(v) => {
+                          const next = [...(draftPortfolio.workExperience || [])];
+                          next[idx] = { ...item, company: v };
+                          setDraftPortfolio({
+                            ...draftPortfolio,
+                            workExperience: next,
+                          });
+                        }}
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                      <Field
+                        label="Period"
+                        value={item.period}
+                        onChange={(v) => {
+                          const next = [...(draftPortfolio.workExperience || [])];
+                          next[idx] = { ...item, period: v };
+                          setDraftPortfolio({
+                            ...draftPortfolio,
+                            workExperience: next,
+                          });
+                        }}
+                      />
+                      <Field
+                        label="Employment Type"
+                        value={item.employmentType}
+                        onChange={(v) => {
+                          const next = [...(draftPortfolio.workExperience || [])];
+                          next[idx] = { ...item, employmentType: v };
+                          setDraftPortfolio({
+                            ...draftPortfolio,
+                            workExperience: next,
+                          });
+                        }}
+                      />
+                      <Field
+                        label="Location"
+                        value={item.location}
+                        onChange={(v) => {
+                          const next = [...(draftPortfolio.workExperience || [])];
+                          next[idx] = { ...item, location: v };
+                          setDraftPortfolio({
+                            ...draftPortfolio,
+                            workExperience: next,
+                          });
+                        }}
+                      />
+                    </div>
+
+                    <TextAreaField
+                      label="Role Summary"
+                      rows={2}
+                      value={item.summary}
+                      onChange={(v) => {
+                        const next = [...(draftPortfolio.workExperience || [])];
+                        next[idx] = { ...item, summary: v };
+                        setDraftPortfolio({
+                          ...draftPortfolio,
+                          workExperience: next,
+                        });
+                      }}
+                    />
+
+                    <TextAreaField
+                      label="Key Highlights (one per line)"
+                      rows={3}
+                      value={item.highlights.join("\n")}
+                      onChange={(v) => {
+                        const next = [...(draftPortfolio.workExperience || [])];
+                        next[idx] = {
+                          ...item,
+                          highlights: v
+                            .split("\n")
+                            .map((s) => s.trim())
+                            .filter(Boolean),
+                        };
+                        setDraftPortfolio({
+                          ...draftPortfolio,
+                          workExperience: next,
+                        });
+                      }}
+                    />
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <Field
+                        label="Technologies (comma-separated)"
+                        value={item.technologies.join(", ")}
+                        onChange={(v) => {
+                          const next = [...(draftPortfolio.workExperience || [])];
+                          next[idx] = {
+                            ...item,
+                            technologies: v
+                              .split(",")
+                              .map((s) => s.trim())
+                              .filter(Boolean),
+                          };
+                          setDraftPortfolio({
+                            ...draftPortfolio,
+                            workExperience: next,
+                          });
+                        }}
+                      />
+                      <Field
+                        label="Marginalia"
+                        value={item.marginalia}
+                        onChange={(v) => {
+                          const next = [...(draftPortfolio.workExperience || [])];
+                          next[idx] = { ...item, marginalia: v };
+                          setDraftPortfolio({
+                            ...draftPortfolio,
+                            workExperience: next,
+                          });
+                        }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {activeTab === "skills" && (
             <div className="space-y-4">
               <h2 className="font-chapter text-lg tracking-[0.14em] border-b border-faded-sepia/40 pb-2">
-                CHAPTER III — TOOLS OF MY CRAFT
+                CHAPTER IV — TOOLS OF MY CRAFT
               </h2>
               {draftPortfolio.skills.map((cat, catIdx) => (
                 <div
@@ -750,7 +958,7 @@ export function AdminConsole() {
           {activeTab === "projects" && (
             <div className="space-y-5">
               <h2 className="font-chapter text-lg tracking-[0.14em] border-b border-faded-sepia/40 pb-2">
-                CHAPTER IV — WORKS AND CREATIONS
+                CHAPTER V — WORKS AND CREATIONS
               </h2>
               {draftProjects.map((proj, pIdx) => (
                 <div
@@ -919,7 +1127,7 @@ export function AdminConsole() {
           {activeTab === "services" && (
             <div className="space-y-4">
               <h2 className="font-chapter text-lg tracking-[0.14em] border-b border-faded-sepia/40 pb-2">
-                CHAPTER V — SERVICES
+                CHAPTER VI — SERVICES
               </h2>
               {draftPortfolio.services.map((srv, idx) => (
                 <div
@@ -964,7 +1172,7 @@ export function AdminConsole() {
           {activeTab === "teaching" && (
             <div className="space-y-4">
               <h2 className="font-chapter text-lg tracking-[0.14em] border-b border-faded-sepia/40 pb-2">
-                CHAPTER VI — THE ART OF TEACHING
+                CHAPTER VII — THE ART OF TEACHING
               </h2>
               <Field
                 label="Signature Quote"
@@ -1043,7 +1251,7 @@ export function AdminConsole() {
           {activeTab === "beyond" && (
             <div className="space-y-4">
               <h2 className="font-chapter text-lg tracking-[0.14em] border-b border-faded-sepia/40 pb-2">
-                CHAPTER VII — BEYOND THE PAGES
+                CHAPTER VIII — BEYOND THE PAGES
               </h2>
               <TextAreaField
                 label="Epigraph"
@@ -1375,44 +1583,30 @@ function ImageUploadField({
   onError: (msg: string) => void;
 }) {
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
 
-    const allowed = ["image/png", "image/jpeg", "image/webp"];
-    if (!allowed.includes(file.type)) {
-      onError("Only PNG, JPG, and WebP images are permitted.");
-      return;
-    }
-    if (file.size > 3 * 1024 * 1024) {
-      onError("Image must be 3 MB or smaller.");
-      return;
-    }
-
     setUploading(true);
+    setUploadProgress(0);
     try {
-      const formData = new FormData();
-      formData.append("file", file);
-
-      const res = await fetch("/api/upload.php", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: {
-          "X-CSRF-Token": csrfToken,
+      const data = await uploadImageFile(
+        file,
+        {
+          csrfToken,
+          onProgress: setUploadProgress,
         },
-        body: formData,
-      });
-      const data = await res.json();
-      if (!res.ok || !data.ok || !data.url) {
-        throw new Error(data.error || "Image upload failed.");
-      }
+        "Image upload failed."
+      );
       onUploaded(data.url);
     } catch (err) {
       onError(err instanceof Error ? err.message : "Image upload failed.");
     } finally {
       setUploading(false);
+      setUploadProgress(0);
     }
   };
 
@@ -1436,7 +1630,13 @@ function ImageUploadField({
         <div className="flex-1 min-w-0 space-y-1">
           <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-antique-leather bg-antique-leather text-vintage-cream hover:bg-deep-leather cursor-pointer font-chapter text-[10px] tracking-[0.12em] transition-colors">
             <Upload className="w-3 h-3 text-antique-gold" />
-            <span>{uploading ? "UPLOADING..." : "UPLOAD IMAGE"}</span>
+            <span>
+              {uploading
+                ? uploadProgress > 0 && uploadProgress < 100
+                  ? `UPLOADING ${uploadProgress}%...`
+                  : "UPLOADING..."
+                : "UPLOAD IMAGE"}
+            </span>
             <input
               type="file"
               accept="image/png,image/jpeg,image/webp"
@@ -1446,7 +1646,7 @@ function ImageUploadField({
             />
           </label>
           <p className="font-ui text-[10px] text-muted-brown">
-            PNG, JPG, or WebP · Max 3 MB
+            PNG, JPG, or WebP · No size limit
           </p>
         </div>
       </div>

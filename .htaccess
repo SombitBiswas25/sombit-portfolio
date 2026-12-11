@@ -5,8 +5,29 @@ Options -Indexes
     Header always set X-Frame-Options "SAMEORIGIN"
     Header always set Referrer-Policy "strict-origin-when-cross-origin"
     Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
-    Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-Q+8tPsjVtiDsjF/Cv8FMOpg2Yg91oKFKDAJat1PPb2g=' 'sha256-AwXUcn/Xtwpc9p3H8kpUl7f0JsrsnnFvDHv6nlo4QDM=' 'sha256-4ardyOTg2QPDKuef39/oVzE5+lf2k+LYQsMGPVwqUGY=' 'sha256-5cRmQjCJHvrD82NarurLQrRMh4jfrL9F6mqHm9ETxoo=' 'sha256-ki7AIJE28kjPEaqo2PSlbAoKXYg4B8beVV0zcCxqdRY=' 'sha256-0bpvpvwIPHMm6he92HyTGiUEugzr5ZPlQ/6Qu5zjfhU=' 'sha256-z0e0Wt3roLxVo3/8SMLFvAUUiZVrD+zFl7SS+hBw6KI=' 'sha256-u3E90QRQkD5FNrnvxWAyACqy3E6BOCK1+SH3g5ev26g=' 'sha256-ogzY2dSVpu4+u7ByDiuEKSpzezqMzhNro6Eq4PmAnIw=' 'sha256-YWzFCHRLPK0ffm1hXukJg6cT44XF0NapmfG8b9PiNOY=' 'sha256-doa7CuSQ3FeeTLQlRIjhxhl3xdbJEEgBaXNKMIv7+38=' 'sha256-e/cDQdhuG+y4sGev09bBIeWGWFcHVeeDCha3Ht/O6n0=' 'sha256-Rp/gMCzoX0/ehdQtVwb74vCEdOKVpkHvBfIVDp1bWhs=' 'sha256-xawDuTam2v1/L3znTeqzIjAGmelgfAmfTT/ELp6L2Wg=' 'sha256-oQ7l92t4ywCBkhQt6CZ9gza4Vz6EB6YeYUCPIH9LZv8=' 'sha256-+pBA6cwcpNymv2JEvYJOYnibJFgxoJgpgLbudhCDmE0=' 'sha256-R5E1exVwY1heLtGvJZepiClXx4S9I+VEqDWC4ddtIFA=' 'sha256-O5yBpgZAYSjfOts1WO2iUJbayyOyCIDQjtsKJJKwmas=' 'sha256-aU2kAQJo0ckyT62iqt+Z0Dtm4/coZAKy7Bgx/omNbKA=' 'sha256-6iu6pJ4bPIDEDB7C8WTPpVW7mspxwtaeQIIZirPLj+c=' 'sha256-WHY9Prpn1E/DPJSG9ZIrifynix2yHquan2W8kHDKWmI=' 'sha256-WIt4NGswofpALY+e06GX9jZETL9rpo+l8ihuLrwaWd0=' 'sha256-p1naxjWhgyucWSl1CMoGhbtnqCaviRLvE/4nwCCr+68=' 'sha256-a/UCDaUSqqSKoaqoWeAXb/DbsZsB4SNGYkqXpcuuhk0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self';"
+    <If "%{THE_REQUEST} =~ m#^\S+\s+/admin(/|\s|\?)#">
+        Header always set X-Robots-Tag "noindex, nofollow"
+    </If>
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-Q+8tPsjVtiDsjF/Cv8FMOpg2Yg91oKFKDAJat1PPb2g=' 'sha256-/k9x7uvxdpZjXoOU0no04DqWdYuB/eaR9uiID9ETC0Y=' 'sha256-FEOKQyzhWFnCevkNneH82Kl0MrKotK/o3gQoi0/TdkM=' 'sha256-6Z31PD1P/UBoxv0f6hgqoXSY++bw9/FmrzHOuaXyJIo=' 'sha256-hhfN/39F1ifzAel+CoU2g9/yVF7aiWh9OjdrA9GehsU=' 'sha256-0bpvpvwIPHMm6he92HyTGiUEugzr5ZPlQ/6Qu5zjfhU=' 'sha256-2Yo8Zqwo4+QmAnjCfuBeuZOs+nCJ0VU3+RCLnLScBxw=' 'sha256-wz5lWIBMFnw+ly3qjN8jAW7N7bdC7kgYLT6hHlL5UqU=' 'sha256-Wkr2g2h+MC6sLJFrnw8fyiL6XT6Gc5VYXttrhOkft6w=' 'sha256-rZ5mvX284BonzeRc6ouf0Lt9yZMO8Ub1CIuLTSb5C8E=' 'sha256-xQ5vgdTqElS7eLIrj7z78RTlaMpnjNnbyd0iPCCOlJE=' 'sha256-X8fIf80GzrIEttGwbN3diZCrrP0ZBv7O7reS/Zgv6gs=' 'sha256-Z7rakHRhfzjTnEcfVm2zX9foZ1HrEZ/qbmr16xSUKCA=' 'sha256-6fn/ryFNi1a4gt1lPXMWtYatQMq9qLzZCa+eRFvLx+o=' 'sha256-X1S7Z7ceg4XI+/4h8s+AEwl1QAqXGZ2vdVkJFlSyRgg=' 'sha256-9nrl/XQA2gvLXFqIoove7ElquGTlhVth6wvt26iU900=' 'sha256-TxMdIbxmnaSF3b+cSGtnLsHIjpqNtadeiovt1th++EU=' 'sha256-40d2/vmX2SEKg2AuMcnSj7dHKRsX7zPEFUzVx1QULVQ=' 'sha256-LhW75Xa9gAXGcn/ruFf/5jHgExYT/d4VcFL+yK95pxA=' 'sha256-HwPljrnA+LHA44fUG2t3uY0XNxlBQXTNmsmiBIPvtpw=' 'sha256-Xt6veO42GtyVvApGnlwEjFcAWc2hDCFW1TfBbkhHioY=' 'sha256-cIFQWqkplfG5p56IyzAw6Qa2swYQLf40vkvSn8GxYAo=' 'sha256-CyFz2ZUXspuWQr8xN9Ds3CZ8140GNrxxcHCHFdXf1AE=' 'sha256-LjsuieG94n//zu+Cjrxlvkdd8x4b9+IJuTKIA6U7lPs=' 'sha256-ru6A1Pom/O6dY6/1/bJthG7w696db7356N9E2IYo7Hc=' 'sha256-Vh0UFO9cvnm2Q6l2Z7/p3doJ+pJ5Z3s/kmKRkekeu0Y=' 'sha256-ww+24Rv8sCE58nuC7VcMyIarUgfWXmAHr5Tnop53MA8=' 'sha256-mQaOUYlfWx/GWDMpAGUHKc1fN8WlgetAww78RBC7xCs=' 'sha256-5YoaHg51elkCTa2EAHB0CUM120rSn39QtdlhDlbjcIQ=' 'sha256-fypJvzMTpJcsn+ljqvfeX0LLBHWOETSTMMcJJjC+iA8=' 'sha256-HttkXrSGbSmfsX0z6YefTWCel/oUOR6V2kyhN5H3hJg=' 'sha256-YKsp/Ei0hJR3uWobRfz9ST6/ZliydBk7UoD57AD3Udo=' 'sha256-O7UxjzeVd4AG8PUe32fwh/0/A4hisd92Dsydfv2PUM4=' 'sha256-m3yodQPU3xTfQIoQbvx+OCjJQ1cn4vi4tqV39qwZDNQ=' 'sha256-OUXt0qOx0ffQqbXKZvutwopp58o8C7D1XROJ03vt7Dk=' 'sha256-07KPrlGE1eYSv5SQsJiZSGN6W2VG/c6ZZNP7sZyGJfM=' 'sha256-TP7en00UPrPb39KG8ZZjnupQ1bu1bEaMBm7A+gylXYY=' 'sha256-AITbargu9HmyDSW/geYIgPCR7tg6y26CEcdF3RvPUDg=' 'sha256-4P4SyivkfRneXI39SKjqfNohVkAMrtgHtvBCUdRi8Yw=' 'sha256-sNATP/LkzPjfCt9i1Sw3Ic3ntm6SvhDamh19I1BOFXI=' 'sha256-QzYqD5VNAhDGCnLaboIRxrAJgo+4J1mHz+7qGcKzuC4=' 'sha256-vBfFMG1/GEAyxwPA3+cWOR/KOPQ96jnUhMzUXTiqCRI=' 'sha256-tfUD3kB+9R+7I2+SO9w8xjzMAJRObgkaACcWxaU2In4=' 'sha256-/sDCpH1K5sDU+MlyQnnO9TMvSCbV8z2ggeveU++nwfQ=' 'sha256-W+idZAs9S7N4zM6HnaPyqBU+FX4t1F1L6I+AZsJbSzc=' 'sha256-K/Fw0aUHjHVgXFm1vyGQAFssCmY+58lfj9sv7n00MnI=' 'sha256-+y3y+v566eC3BCAAu6zy0xCCBELjyhnPjnzuIekCJts=' 'sha256-/iiPvVeCk+BQ3h4m0YTvgYtPI4zYvQfB/acwRVp691w=' 'sha256-HBq9HWqi6U7pIV7hLh/vq3d69xrEjg8ij1ePC4z+jzI=' 'sha256-1fInoLQh4olZqvLnYMD5sNPMhSwXnwH/moKCdqxJAes=' 'sha256-/jAaIZejbsd5s4ZB4reMcqHZ55UeCvjeGHde7nqoHvk=' 'sha256-0zI8/kUr2i+A2tSqzMhgFD2djJDgRZlq92oW1eP/PbI=' 'sha256-rwIoM5E9UJA5Qa0ycz7YXGKnUpfRSahgY6F7/tDukY4=' 'sha256-EG/VNrm8Nv+yVysvx5Oo4yVcI5eg/yrJtp8MUZ9m+/Y=' 'sha256-LNDNcUz2CCxdL274zNNw1rKtxXXhovKvRaN+5fpLr+o=' 'sha256-fvOFeTKjfasMelrz2ci5XlyMikqNlZj5YS0e6GThUaU=' 'sha256-pr+nO0hhVeVD1T8w8xDwarBEnQBmp2VEVLJYGOrvCqg=' 'sha256-HMPgOu3jxYaGOatHBTZs9mzHYq/s6ActP/4WWs/whsc=' 'sha256-BcytohipihABfUwNx3ub1xO0/RRgDGDcp9iEM4fEQDc=' 'sha256-RurqgQ84YW9W3jYaOXzfDicx6/irJtwxm91y3nl/6XE=' 'sha256-2TVKPrA8ihMyMo9Is4pOw0i0LhHBUbfccc3iswReyB0=' 'sha256-FhoA5/xLTCp5QohYyyyS4QgFnhDgaIwa7BG6sCg8+gs=' 'sha256-ksDC8BnfA7tF9es+3DfMls4WgWYPbxDI5RQGINkGF7U=' 'sha256-nwNNjwWph/wzV47hvDVOArVXFNrFuGssfCEaAUESfTk=' 'sha256-jBZMWArjPyz88eBOSLjKwdD/ZkLtPDTc0hAZi8glBn0=' 'sha256-l49GZPtV61qsJHak50/ePPe29hkm5h0SULSb6Uz2as4=' 'sha256-fD2PR+x3YIHyhm5Pe/XIU4IT0H0frRrfm2FEbv25wmU=' 'sha256-6T+04b34iIGl4rHvHF7KXXOYZH6c1guj0zXTrq0DoBA=' 'sha256-TRQ1LoJvokAjzC6NgBjd1yGjKlzbrTQqCtZWMv6HaoE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self';"
 </IfModule>
+
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css application/javascript application/json application/xml image/svg+xml
+</IfModule>
+
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType text/css "access plus 1 month"
+    ExpiresByType application/javascript "access plus 1 month"
+    ExpiresByType image/png "access plus 1 month"
+    ExpiresByType image/jpeg "access plus 1 month"
+    ExpiresByType image/webp "access plus 1 month"
+    ExpiresByType image/svg+xml "access plus 1 month"
+    ExpiresByType font/woff2 "access plus 1 year"
+    ExpiresByType audio/wav "access plus 1 month"
+</IfModule>
+
+ErrorDocument 404 /out/404.html
 
 <IfModule mod_rewrite.c>
     RewriteEngine On
@@ -20,7 +41,7 @@ Options -Indexes
     RewriteRule ^(package\.json|package-lock\.json|tsconfig\.json|next\.config\.mjs|tailwind\.config\.ts|postcss\.config\.js|next-env\.d\.ts)$ - [F,L]
 
     # Route /api/*.php endpoints to the built PHP endpoints inside out/
-    RewriteRule ^api/(contact|admin|portfolio|upload|media|blogs_public|blogs_admin|blog_media|blog_ssr|sitemap)\.php$ out/api/$1.php [L]
+    RewriteRule ^api/(contact|admin|portfolio|upload|media|blogs_public|blogs_admin|blog_media|blog_comments|blog_ssr|sitemap)\.php$ out/api/$1.php [L]
 
     # Dynamic XML sitemap & robots
     RewriteRule ^sitemap\.xml$ out/api/sitemap.php [L]
@@ -33,12 +54,26 @@ Options -Indexes
     RewriteRule ^admin/blogs/edit/[0-9]+/?$ out/admin/blogs/edit.html [L]
     RewriteRule ^admin/blogs/edit/?$ out/admin/blogs/edit.html [L]
     RewriteRule ^admin/blogs/create/?$ out/admin/blogs/create.html [L]
+    RewriteRule ^admin/blogs/drafts/?$ out/admin/blogs/drafts.html [L]
     RewriteRule ^admin/blogs/?$ out/admin/blogs.html [L]
     RewriteRule ^admin/?$ out/admin.html [L]
 
+    # Canonical 301 redirects (prevent duplicate trailing-slash / index URLs)
+    RewriteRule ^index\.html$ / [R=301,L]
+    RewriteRule ^sitemap/?$ /sitemap.xml [R=301,L]
+    RewriteRule ^blog/$ /blog [R=301,L]
+    RewriteRule ^blog/([a-z0-9-]+)/$ /blog/$1 [R=301,L]
+    RewriteRule ^journey/$ /journey [R=301,L]
+    RewriteRule ^journey/([a-z0-9-]+)/$ /journey/$1 [R=301,L]
+
+    # Public Journey Book & Chapter SEO routes
+    RewriteCond %{DOCUMENT_ROOT}/out/journey/$1.html -f
+    RewriteRule ^journey/([a-z0-9-]+)$ out/journey/$1.html [L]
+    RewriteRule ^journey$ out/journey.html [L]
+
     # Public Blog Book SSR SEO routes
-    RewriteRule ^blog/([a-z0-9-]+)/?$ out/api/blog_ssr.php?mode=article&slug=$1 [QSA,L]
-    RewriteRule ^blog/?$ out/api/blog_ssr.php?mode=index [QSA,L]
+    RewriteRule ^blog/([a-z0-9-]+)$ out/api/blog_ssr.php?mode=article&slug=$1 [QSA,L]
+    RewriteRule ^blog$ out/api/blog_ssr.php?mode=index [QSA,L]
 
     # Serve index.html from out/ for the root URL
     RewriteRule ^$ out/index.html [L]
@@ -48,8 +83,8 @@ Options -Indexes
     RewriteCond %{DOCUMENT_ROOT}/out/$1 -d
     RewriteRule ^(.*)$ out/$1 [L]
 
-    # Fallback to custom 404 or index inside out/
-    RewriteRule ^ out/index.html [L]
+    # Return proper HTTP 404 for nonexistent URLs (avoid soft-404)
+    RewriteRule ^ - [R=404,L]
 </IfModule>
 
 # BEGIN cPanel-generated php ini directives, do not edit

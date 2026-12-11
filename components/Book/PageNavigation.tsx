@@ -9,6 +9,8 @@ import {
   Minimize2,
   RotateCcw,
   Feather,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import Link from "next/link";
 import { SoundControl } from "@/components/UI/SoundControl";
@@ -28,6 +30,8 @@ interface PageNavigationProps {
   bookmarks: BookmarkedItem[];
   onToggleBookmark: () => void;
   onJumpToPage: (pageIndex: number) => void;
+  onPrevPage: () => void;
+  onNextPage: () => void;
   onDownloadPdf: () => void;
   isGeneratingPdf: boolean;
   onReplayIntro?: () => void;
@@ -45,6 +49,8 @@ export function PageNavigation({
   bookmarks,
   onToggleBookmark,
   onJumpToPage,
+  onPrevPage,
+  onNextPage,
   onDownloadPdf,
   isGeneratingPdf,
   onReplayIntro,
@@ -101,6 +107,27 @@ export function PageNavigation({
       />
 
       <div className="flex items-center gap-1.5 sm:gap-2">
+        <button
+          type="button"
+          onClick={onPrevPage}
+          disabled={currentPage.pageIndex <= 0}
+          aria-label="Previous Page"
+          title="Previous Page"
+          className="p-1.5 rounded border border-antique-gold/35 bg-deep-leather/85 text-vintage-cream hover:border-antique-gold/75 hover:bg-antique-leather/90 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+        >
+          <ChevronLeft className="w-3.5 h-3.5 text-antique-gold" />
+        </button>
+        <button
+          type="button"
+          onClick={onNextPage}
+          disabled={currentPage.pageIndex >= totalPages - 1}
+          aria-label="Next Page"
+          title="Next Page"
+          className="p-1.5 rounded border border-antique-gold/35 bg-deep-leather/85 text-vintage-cream hover:border-antique-gold/75 hover:bg-antique-leather/90 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+        >
+          <ChevronRight className="w-3.5 h-3.5 text-antique-gold" />
+        </button>
+
         <Bookmark
           currentPage={currentPage}
           bookmarks={bookmarks}

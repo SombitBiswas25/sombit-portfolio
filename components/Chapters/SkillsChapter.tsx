@@ -54,7 +54,7 @@ export function SkillsChapterLeft() {
       <div>
         <div className="text-center">
           <p className="font-chapter text-[10px] tracking-[0.26em] text-muted-brown uppercase">
-            Chapter III · The Art of Development
+            Chapter IV · The Art of Development
           </p>
           <h2 className="font-chapter text-lg sm:text-xl tracking-[0.14em] text-dark-ink mt-0.5">
             TOOLS OF MY CRAFT

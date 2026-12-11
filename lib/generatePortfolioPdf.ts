@@ -132,15 +132,62 @@ export function generatePortfolioPdf(
 
   addFooter("i");
 
-  // PAGE 3: Skills & Projects
+  // PAGE 3: Work Experience & Skills
   doc.addPage();
   paintParchmentPage();
   y = 24;
 
+  const ensurePageSpace = (neededMm: number, footerRoman: string) => {
+    if (y > pageHeight - neededMm) {
+      addFooter(footerRoman);
+      doc.addPage();
+      paintParchmentPage();
+      y = 24;
+    }
+  };
+
   doc.setFont("times", "bold");
   doc.setFontSize(13);
   doc.setTextColor(73, 48, 33);
-  doc.text("CHAPTER III — TOOLS OF MY CRAFT", marginX, y);
+  doc.text("CHAPTER III — WORK EXPERIENCE", marginX, y);
+  y += 7;
+
+  (portfolioData.workExperience || []).forEach((exp) => {
+    ensurePageSpace(42, "ii");
+    doc.setFont("times", "bold");
+    doc.setFontSize(10.5);
+    doc.setTextColor(41, 32, 24);
+    doc.text(`${exp.role} — ${exp.company}`, marginX, y);
+    y += 4.3;
+    doc.setFont("times", "italic");
+    doc.setFontSize(9);
+    doc.setTextColor(111, 81, 56);
+    doc.text(
+      `${exp.period}  |  ${exp.employmentType}${exp.location ? `  |  ${exp.location}` : ""}`,
+      marginX,
+      y
+    );
+    y += 4.5;
+    doc.setFont("times", "normal");
+    doc.setFontSize(9.5);
+    doc.setTextColor(41, 32, 24);
+    const sumLines = doc.splitTextToSize(exp.summary, maxWidth - 2);
+    doc.text(sumLines, marginX + 2, y);
+    y += sumLines.length * 4.2 + 2;
+    exp.highlights.forEach((hl) => {
+      const hlLines = doc.splitTextToSize(`• ${hl}`, maxWidth - 5);
+      doc.text(hlLines, marginX + 4, y);
+      y += hlLines.length * 4 + 1;
+    });
+    y += 3;
+  });
+
+  ensurePageSpace(45, "ii");
+  y += 2;
+  doc.setFont("times", "bold");
+  doc.setFontSize(13);
+  doc.setTextColor(73, 48, 33);
+  doc.text("CHAPTER IV — TOOLS OF MY CRAFT", marginX, y);
   y += 7;
 
   portfolioData.skills.forEach((cat) => {
@@ -164,7 +211,7 @@ export function generatePortfolioPdf(
   doc.setFont("times", "bold");
   doc.setFontSize(13);
   doc.setTextColor(73, 48, 33);
-  doc.text("CHAPTER IV — WORKS AND CREATIONS", marginX, y);
+  doc.text("CHAPTER V — WORKS AND CREATIONS", marginX, y);
   y += 7;
 
   projectsData.forEach((proj) => {
@@ -210,7 +257,7 @@ export function generatePortfolioPdf(
   doc.setFont("times", "bold");
   doc.setFontSize(13);
   doc.setTextColor(73, 48, 33);
-  doc.text("CHAPTER V — WHAT I CAN CREATE", marginX, y);
+  doc.text("CHAPTER VI — WHAT I CAN CREATE", marginX, y);
   y += 7;
 
   portfolioData.services.forEach((srv) => {
@@ -231,7 +278,7 @@ export function generatePortfolioPdf(
   doc.setFont("times", "bold");
   doc.setFontSize(13);
   doc.setTextColor(73, 48, 33);
-  doc.text("CHAPTER VI — THE ART OF TEACHING", marginX, y);
+  doc.text("CHAPTER VII — THE ART OF TEACHING", marginX, y);
   y += 6;
   doc.setFont("times", "italic");
   doc.setFontSize(10.5);

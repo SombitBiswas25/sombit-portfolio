@@ -69,7 +69,7 @@ export function ServicesChapterLeft() {
       <div>
         <div className="text-center">
           <p className="font-chapter text-[10px] tracking-[0.26em] text-muted-brown uppercase">
-            Chapter V · Services
+            Chapter VI · Services
           </p>
           <h2 className="font-chapter text-lg sm:text-xl tracking-[0.14em] text-dark-ink mt-0.5">
             WHAT I CAN CREATE

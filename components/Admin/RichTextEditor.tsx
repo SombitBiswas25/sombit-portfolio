@@ -1,7 +1,14 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { useEditor, EditorContent } from "@tiptap/react";
+import React, { useEffect, useRef, useState } from "react";
+import { uploadImageFile } from "@/lib/uploadImage";
+import {
+  useEditor,
+  EditorContent,
+  NodeViewWrapper,
+  ReactNodeViewRenderer,
+  NodeViewProps,
+} from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Underline from "@tiptap/extension-underline";
 import TextAlign from "@tiptap/extension-text-align";
@@ -35,6 +42,7 @@ import {
   Undo2,
   Redo2,
   Upload,
+  Trash2,
   X,
 } from "lucide-react";
 import { BlogMediaItem } from "@/types/blog";
@@ -45,6 +53,202 @@ interface RichTextEditorProps {
   csrfToken: string;
   blogId?: number;
 }
+
+const IMAGE_WIDTH_PRESETS = [25, 50, 75, 100] as const;
+
+function parseWidthPctFromStyle(style?: string | null): number {
+  if (!style) return 100;
+  const match = style.match(/width\s*:\s*(\d+(?:\.\d+)?)%/i);
+  if (!match) return 100;
+  const val = Math.round(Number(match[1]));
+  if (!Number.isFinite(val)) return 100;
+  return Math.max(15, Math.min(100, val));
+}
+
+function buildWidthStyle(pct: number): string | null {
+  const clamped = Math.max(15, Math.min(100, Math.round(pct)));
+  return clamped >= 100 ? null : `width: ${clamped}%`;
+}
+
+function ResizableImageNodeView({
+  node,
+  selected,
+  updateAttributes,
+  deleteNode,
+}: NodeViewProps) {
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const [draggingPct, setDraggingPct] = useState<number | null>(null);
+
+  const src = String(node.attrs.src || "");
+  const alt = String(node.attrs.alt || "");
+  const savedPct = parseWidthPctFromStyle(node.attrs.style);
+  const activePct = draggingPct ?? savedPct;
+
+  const setWidthPct = (pct: number) => {
+    updateAttributes({ style: buildWidthStyle(pct) });
+  };
+
+  const handleResizeStart = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    const wrapper = wrapperRef.current;
+    const proseRoot = wrapper?.closest(".ProseMirror") as HTMLElement | null;
+    const containerWidth = proseRoot
+      ? Math.max(200, proseRoot.clientWidth - 32)
+      : 600;
+    const startX = e.clientX;
+    const startPx = (activePct / 100) * containerWidth;
+
+    const onMouseMove = (moveEvent: MouseEvent) => {
+      const dx = moveEvent.clientX - startX;
+      const nextPx = Math.max(containerWidth * 0.15, startPx + dx);
+      const nextPct = Math.max(
+        15,
+        Math.min(100, Math.round((nextPx / containerWidth) * 100))
+      );
+      setDraggingPct(nextPct);
+    };
+
+    const onMouseUp = (upEvent: MouseEvent) => {
+      window.removeEventListener("mousemove", onMouseMove);
+      window.removeEventListener("mouseup", onMouseUp);
+      const dx = upEvent.clientX - startX;
+      const finalPx = Math.max(containerWidth * 0.15, startPx + dx);
+      const finalPct = Math.max(
+        15,
+        Math.min(100, Math.round((finalPx / containerWidth) * 100))
+      );
+      setDraggingPct(null);
+      setWidthPct(finalPct);
+    };
+
+    window.addEventListener("mousemove", onMouseMove);
+    window.addEventListener("mouseup", onMouseUp);
+  };
+
+  return (
+    <NodeViewWrapper
+      ref={wrapperRef}
+      className="my-2 flex flex-col items-center select-none"
+    >
+      <div
+        className={`relative group inline-block transition-shadow rounded-sm ${
+          selected
+            ? "ring-2 ring-antique-leather ring-offset-2 ring-offset-vintage-cream"
+            : "hover:ring-1 hover:ring-faded-sepia/60"
+        }`}
+        style={{ width: `${activePct}%`, maxWidth: "100%" }}
+      >
+        <img
+          src={src}
+          alt={alt}
+          draggable={false}
+          className="w-full h-auto max-h-[340px] object-contain rounded-sm block mx-auto"
+        />
+
+        {/* Drag-to-resize corner handle */}
+        <button
+          type="button"
+          contentEditable={false}
+          onMouseDown={handleResizeStart}
+          title="Drag to resize image"
+          aria-label="Drag to resize image"
+          className={`absolute bottom-1.5 right-1.5 w-4 h-4 rounded-sm border border-vintage-cream bg-antique-leather text-vintage-cream shadow cursor-nwse-resize flex items-center justify-center transition-opacity ${
+            selected ? "opacity-100" : "opacity-0 group-hover:opacity-90"
+          }`}
+        >
+          <span className="w-2 h-2 border-r-2 border-b-2 border-antique-gold block" />
+        </button>
+
+        {/* Quick hover/selected delete pill in top-right */}
+        <button
+          type="button"
+          contentEditable={false}
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            deleteNode();
+          }}
+          title="Delete image from article"
+          aria-label="Delete image from article"
+          className={`absolute top-1.5 right-1.5 p-1 rounded-sm bg-[#7C3427]/90 text-vintage-cream hover:bg-[#5f2319] shadow transition-opacity ${
+            selected ? "opacity-100" : "opacity-0 group-hover:opacity-95"
+          }`}
+        >
+          <Trash2 className="w-3.5 h-3.5" />
+        </button>
+      </div>
+
+      {selected && (
+        <div
+          contentEditable={false}
+          className="mt-2 inline-flex flex-wrap items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-sm border border-antique-leather/60 bg-old-paper/85 shadow-sm text-[11px] font-ui text-dark-ink"
+        >
+          <span className="font-chapter text-[9.5px] tracking-[0.12em] text-muted-brown uppercase mr-0.5">
+            Size
+          </span>
+          {IMAGE_WIDTH_PRESETS.map((pct) => (
+            <button
+              key={pct}
+              type="button"
+              onClick={() => setWidthPct(pct)}
+              className={`px-1.5 py-0.5 rounded-sm border text-[10.5px] transition-colors ${
+                activePct === pct
+                  ? "bg-antique-leather text-vintage-cream border-antique-leather"
+                  : "bg-vintage-cream/85 text-dark-ink border-faded-sepia/50 hover:bg-vintage-cream"
+              }`}
+            >
+              {pct}%
+            </button>
+          ))}
+
+          <input
+            type="range"
+            min={15}
+            max={100}
+            step={5}
+            value={activePct}
+            aria-label="Adjust image width percentage"
+            onChange={(e) => setWidthPct(Number(e.target.value))}
+            className="w-20 accent-antique-leather cursor-pointer"
+          />
+          <span className="w-8 text-center font-semibold">{activePct}%</span>
+
+          <span className="h-4 w-[1px] bg-faded-sepia/45 mx-0.5" />
+
+          <button
+            type="button"
+            onClick={() => deleteNode()}
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm border border-[#7C3427]/60 bg-[#7C3427] text-vintage-cream hover:bg-[#5f2319] text-[10.5px]"
+          >
+            <Trash2 className="w-3 h-3" />
+            <span>Delete</span>
+          </button>
+        </div>
+      )}
+    </NodeViewWrapper>
+  );
+}
+
+const ResizableImage = Image.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      style: {
+        default: null,
+        parseHTML: (element) => element.getAttribute("style"),
+        renderHTML: (attributes) => {
+          if (!attributes.style) return {};
+          return { style: attributes.style };
+        },
+      },
+    };
+  },
+  addNodeView() {
+    return ReactNodeViewRenderer(ResizableImageNodeView);
+  },
+});
 
 export function RichTextEditor({
   value,
@@ -57,11 +261,12 @@ export function RichTextEditor({
 
   const [imageModalOpen, setImageModalOpen] = useState(false);
   const [imgUploading, setImgUploading] = useState(false);
+  const [deletingMediaId, setDeletingMediaId] = useState<number | null>(null);
   const [imgError, setImgError] = useState("");
   const [pendingImgUrl, setPendingImgUrl] = useState("");
   const [pendingImgAlt, setPendingImgAlt] = useState("");
   const [pendingImgCaption, setPendingImgCaption] = useState("");
-  const [pendingImgWidth, setPendingImgWidth] = useState<"100%" | "75%" | "50%">("100%");
+  const [pendingImgWidthPct, setPendingImgWidthPct] = useState<number>(100);
   const [mediaLibrary, setMediaLibrary] = useState<BlogMediaItem[]>([]);
 
   const editor = useEditor({
@@ -81,7 +286,7 @@ export function RichTextEditor({
           target: "_blank",
         },
       }),
-      Image.configure({
+      ResizableImage.configure({
         HTMLAttributes: {
           class: "blog-inline-image",
         },
@@ -118,14 +323,7 @@ export function RichTextEditor({
     }
   }, [editor, value]);
 
-  const openImageModal = async () => {
-    setPendingImgUrl("");
-    setPendingImgAlt("");
-    setPendingImgCaption("");
-    setPendingImgWidth("100%");
-    setImgError("");
-    setImageModalOpen(true);
-
+  const fetchMediaLibrary = async () => {
     try {
       const res = await fetch("/api/blog_media.php?action=list", {
         credentials: "same-origin",
@@ -133,11 +331,21 @@ export function RichTextEditor({
       });
       const data = await res.json();
       if (res.ok && data.ok && Array.isArray(data.media)) {
-        setMediaLibrary(data.media.slice(0, 12));
+        setMediaLibrary(data.media.slice(0, 18));
       }
     } catch {
       // ignore optional media history fetch errors
     }
+  };
+
+  const openImageModal = async () => {
+    setPendingImgUrl("");
+    setPendingImgAlt("");
+    setPendingImgCaption("");
+    setPendingImgWidthPct(100);
+    setImgError("");
+    setImageModalOpen(true);
+    await fetchMediaLibrary();
   };
 
   const handleUploadInlineImage = async (
@@ -147,36 +355,21 @@ export function RichTextEditor({
     e.target.value = "";
     if (!file) return;
 
-    const allowed = ["image/png", "image/jpeg", "image/webp"];
-    if (!allowed.includes(file.type)) {
-      setImgError("Only PNG, JPG, and WebP images are permitted.");
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      setImgError("Image must be 5 MB or smaller.");
-      return;
-    }
-
     setImgError("");
     setImgUploading(true);
     try {
-      const fd = new FormData();
-      fd.append("file", file);
-      if (pendingImgAlt) fd.append("altText", pendingImgAlt);
-      if (pendingImgCaption) fd.append("caption", pendingImgCaption);
-      if (blogId) fd.append("blogId", String(blogId));
-
-      const res = await fetch("/api/upload.php", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "X-CSRF-Token": csrfToken },
-        body: fd,
-      });
-      const data = await res.json();
-      if (!res.ok || !data.ok || !data.url) {
-        throw new Error(data.error || "Upload failed.");
-      }
+      const data = await uploadImageFile(
+        file,
+        {
+          csrfToken,
+          altText: pendingImgAlt,
+          caption: pendingImgCaption,
+          blogId,
+        },
+        "Upload failed."
+      );
       setPendingImgUrl(data.url);
+      await fetchMediaLibrary();
     } catch (err) {
       setImgError(err instanceof Error ? err.message : "Upload failed.");
     } finally {
@@ -184,36 +377,60 @@ export function RichTextEditor({
     }
   };
 
+  const handleDeleteMediaItem = async (item: BlogMediaItem) => {
+    setImgError("");
+    setDeletingMediaId(item.id);
+    try {
+      const res = await fetch("/api/blog_media.php?action=delete", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRF-Token": csrfToken,
+        },
+        body: JSON.stringify({ id: item.id }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || "Unable to delete image.");
+      }
+      setMediaLibrary((prev) => prev.filter((m) => m.id !== item.id));
+      if (pendingImgUrl === item.url) {
+        setPendingImgUrl("");
+      }
+    } catch (err) {
+      setImgError(
+        err instanceof Error ? err.message : "Unable to delete image."
+      );
+    } finally {
+      setDeletingMediaId(null);
+    }
+  };
+
   const insertSelectedImage = () => {
     if (!editor || !pendingImgUrl) return;
     const alt = pendingImgAlt.trim() || "Chronicle illustration";
-    const styleStr = `width: ${pendingImgWidth}`;
+    const styleStr = buildWidthStyle(pendingImgWidthPct);
+
+    const imageAttrs = {
+      src: pendingImgUrl,
+      alt,
+      ...(styleStr ? { style: styleStr } : {}),
+    } as Parameters<typeof editor.commands.setImage>[0];
+
+    const chain = editor.chain().focus().setImage(imageAttrs);
 
     if (pendingImgCaption.trim()) {
       const safeCap = pendingImgCaption
         .trim()
+        .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;");
-      const safeAlt = alt.replace(/"/g, "&quot;");
-      editor
-        .chain()
-        .focus()
-        .insertContent(
-          `<figure class="blog-figure"><img src="${pendingImgUrl}" alt="${safeAlt}" style="${styleStr}" /><figcaption>${safeCap}</figcaption></figure><p></p>`
-        )
+      chain
+        .insertContent(`<p style="text-align: center"><em>${safeCap}</em></p>`)
         .run();
     } else {
-      editor
-        .chain()
-        .focus()
-        .setImage({
-          src: pendingImgUrl,
-          alt,
-        })
-        .run();
-      if (pendingImgWidth !== "100%") {
-        editor.chain().focus().updateAttributes("image", { style: styleStr }).run();
-      }
+      chain.run();
     }
     setImageModalOpen(false);
   };
@@ -242,6 +459,11 @@ export function RichTextEditor({
       </div>
     );
   }
+
+  const imageSelected = editor.isActive("image");
+  const selectedImgPct = imageSelected
+    ? parseWidthPctFromStyle(editor.getAttributes("image").style)
+    : 100;
 
   return (
     <div className="border border-faded-sepia/70 rounded-sm bg-vintage-cream/85 overflow-hidden">
@@ -448,6 +670,65 @@ export function RichTextEditor({
         )}
       </div>
 
+      {/* Selected Image Toolbar Strip */}
+      {imageSelected && (
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 border-b border-faded-sepia/45 bg-antique-gold/20 text-[11px] font-ui text-dark-ink">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="font-chapter text-[9.5px] tracking-[0.14em] uppercase text-antique-leather">
+              Selected Image Size:
+            </span>
+            {IMAGE_WIDTH_PRESETS.map((pct) => (
+              <button
+                key={pct}
+                type="button"
+                onClick={() =>
+                  editor
+                    .chain()
+                    .focus()
+                    .updateAttributes("image", { style: buildWidthStyle(pct) })
+                    .run()
+                }
+                className={`px-2 py-0.5 rounded-sm border transition-colors ${
+                  selectedImgPct === pct
+                    ? "bg-antique-leather text-vintage-cream border-antique-leather"
+                    : "bg-vintage-cream/85 text-dark-ink border-faded-sepia/55 hover:bg-vintage-cream"
+                }`}
+              >
+                {pct}%
+              </button>
+            ))}
+            <input
+              type="range"
+              min={15}
+              max={100}
+              step={5}
+              value={selectedImgPct}
+              aria-label="Selected image width slider"
+              onChange={(e) =>
+                editor
+                  .chain()
+                  .focus()
+                  .updateAttributes("image", {
+                    style: buildWidthStyle(Number(e.target.value)),
+                  })
+                  .run()
+              }
+              className="w-24 accent-antique-leather cursor-pointer"
+            />
+            <span className="font-semibold w-9">{selectedImgPct}%</span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => editor.chain().focus().deleteSelection().run()}
+            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-sm border border-[#7C3427]/60 bg-[#7C3427] text-vintage-cream hover:bg-[#5f2319] text-[11px]"
+          >
+            <Trash2 className="w-3 h-3" />
+            <span>Delete Image</span>
+          </button>
+        </div>
+      )}
+
       {/* Editor Canvas */}
       <EditorContent editor={editor} />
 
@@ -522,7 +803,7 @@ export function RichTextEditor({
                 <span className="font-chapter text-xs tracking-[0.14em]">
                   {imgUploading
                     ? "UPLOADING IMAGE..."
-                    : "SELECT IMAGE FROM COMPUTER (PNG, JPG, WEBP · MAX 5 MB)"}
+                    : "SELECT IMAGE FROM COMPUTER (PNG, JPG, WEBP)"}
                 </span>
                 <input
                   type="file"
@@ -534,16 +815,32 @@ export function RichTextEditor({
               </label>
 
               {imgError && (
-                <p className="text-xs text-[#7C3427] font-ui">{imgError}</p>
+                <p className="text-xs text-[#7C3427] font-ui bg-[#7C3427]/10 border border-[#7C3427]/35 rounded-sm px-2.5 py-1.5">
+                  {imgError}
+                </p>
               )}
 
               {pendingImgUrl && (
-                <div className="p-2 border border-faded-sepia/50 bg-vintage-cream/75 rounded-sm space-y-2">
-                  <img
-                    src={pendingImgUrl}
-                    alt={pendingImgAlt || "Preview"}
-                    className="max-h-44 mx-auto object-contain rounded-sm"
-                  />
+                <div className="p-2.5 border border-faded-sepia/50 bg-vintage-cream/75 rounded-sm space-y-2">
+                  <div className="flex items-center justify-between text-[10px] font-chapter tracking-[0.12em] text-muted-brown uppercase">
+                    <span>Preview ({pendingImgWidthPct}% width)</span>
+                    <button
+                      type="button"
+                      onClick={() => setPendingImgUrl("")}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm border border-[#7C3427]/50 text-[#7C3427] hover:bg-[#7C3427]/10 font-ui normal-case"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                      <span>Remove</span>
+                    </button>
+                  </div>
+                  <div className="flex justify-center">
+                    <img
+                      src={pendingImgUrl}
+                      alt={pendingImgAlt || "Preview"}
+                      style={{ width: `${pendingImgWidthPct}%` }}
+                      className="max-h-44 object-contain rounded-sm"
+                    />
+                  </div>
                 </div>
               )}
 
@@ -562,21 +859,37 @@ export function RichTextEditor({
                 </div>
                 <div>
                   <label className="block font-chapter text-[10px] tracking-[0.14em] uppercase mb-1">
-                    Width
+                    Image Size ({pendingImgWidthPct}%)
                   </label>
-                  <select
-                    value={pendingImgWidth}
-                    onChange={(e) =>
-                      setPendingImgWidth(
-                        e.target.value as "100%" | "75%" | "50%"
-                      )
-                    }
-                    className="w-full px-2.5 py-1.5 rounded-sm border border-faded-sepia/60 bg-vintage-cream text-xs font-ui"
-                  >
-                    <option value="100%">Full Width (100%)</option>
-                    <option value="75%">Medium (75%)</option>
-                    <option value="50%">Compact (50%)</option>
-                  </select>
+                  <div className="space-y-1.5">
+                    <div className="flex gap-1">
+                      {IMAGE_WIDTH_PRESETS.map((pct) => (
+                        <button
+                          key={pct}
+                          type="button"
+                          onClick={() => setPendingImgWidthPct(pct)}
+                          className={`flex-1 py-1 rounded-sm border text-[11px] font-ui ${
+                            pendingImgWidthPct === pct
+                              ? "bg-antique-leather text-vintage-cream border-antique-leather"
+                              : "bg-vintage-cream border-faded-sepia/55 text-dark-ink"
+                          }`}
+                        >
+                          {pct}%
+                        </button>
+                      ))}
+                    </div>
+                    <input
+                      type="range"
+                      min={15}
+                      max={100}
+                      step={5}
+                      value={pendingImgWidthPct}
+                      onChange={(e) =>
+                        setPendingImgWidthPct(Number(e.target.value))
+                      }
+                      className="w-full accent-antique-leather cursor-pointer"
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -596,31 +909,49 @@ export function RichTextEditor({
               {mediaLibrary.length > 0 && (
                 <div>
                   <p className="font-chapter text-[10px] tracking-[0.14em] uppercase mb-1.5 text-muted-brown">
-                    Or Pick From Media Library
+                    Or Pick / Delete From Media Library
                   </p>
-                  <div className="grid grid-cols-4 sm:grid-cols-6 gap-2 max-h-28 overflow-y-auto p-1">
+                  <div className="grid grid-cols-4 sm:grid-cols-6 gap-2 max-h-32 overflow-y-auto p-1">
                     {mediaLibrary.map((m) => (
-                      <button
+                      <div
                         key={m.id}
-                        type="button"
-                        onClick={() => {
-                          setPendingImgUrl(m.url);
-                          if (!pendingImgAlt && m.altText) {
-                            setPendingImgAlt(m.altText);
-                          }
-                        }}
-                        className={`border rounded-sm overflow-hidden h-12 ${
+                        className={`relative group border rounded-sm overflow-hidden h-14 ${
                           pendingImgUrl === m.url
                             ? "border-2 border-antique-leather"
                             : "border-faded-sepia/45"
                         }`}
                       >
-                        <img
-                          src={m.thumbnailUrl || m.url}
-                          alt={m.altText || m.originalFilename}
-                          className="w-full h-full object-cover"
-                        />
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPendingImgUrl(m.url);
+                            if (!pendingImgAlt && m.altText) {
+                              setPendingImgAlt(m.altText);
+                            }
+                          }}
+                          className="w-full h-full block"
+                          title={m.originalFilename}
+                        >
+                          <img
+                            src={m.thumbnailUrl || m.url}
+                            alt={m.altText || m.originalFilename}
+                            className="w-full h-full object-cover"
+                          />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={deletingMediaId === m.id}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void handleDeleteMediaItem(m);
+                          }}
+                          title="Delete image from Media Library"
+                          aria-label={`Delete ${m.originalFilename}`}
+                          className="absolute top-0.5 right-0.5 p-0.5 rounded-sm bg-[#7C3427]/90 text-vintage-cream hover:bg-[#5f2319] opacity-85 group-hover:opacity-100 disabled:opacity-40"
+                        >
+                          <Trash2 className="w-2.5 h-2.5" />
+                        </button>
+                      </div>
                     ))}
                   </div>
                 </div>

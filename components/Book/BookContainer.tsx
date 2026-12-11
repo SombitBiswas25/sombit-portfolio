@@ -26,6 +26,10 @@ import {
   JourneyChapterRight,
 } from "@/components/Chapters/JourneyChapter";
 import {
+  ExperienceChapterLeft,
+  ExperienceChapterRight,
+} from "@/components/Chapters/ExperienceChapter";
+import {
   SkillsChapterLeft,
   SkillsChapterRight,
 } from "@/components/Chapters/SkillsChapter";
@@ -58,14 +62,32 @@ import {
 } from "@/components/Chapters/EpilogueChapter";
 import { usePortfolioData } from "@/components/Providers/PortfolioDataProvider";
 import { generatePortfolioPdf } from "@/lib/generatePortfolioPdf";
+import { getJourneyChapterBySlug } from "@/data/journeyChapters";
+import { JourneySemanticArchive } from "./JourneySemanticArchive";
 
-export function BookContainer() {
+interface BookContainerProps {
+  initialChapterSlug?: string;
+  startOpen?: boolean;
+}
+
+export function BookContainer({
+  initialChapterSlug,
+  startOpen = false,
+}: BookContainerProps = {}) {
+  const initialChapter = initialChapterSlug
+    ? getJourneyChapterBySlug(initialChapterSlug)
+    : undefined;
+  const openImmediately = startOpen || Boolean(initialChapter);
+  const startingPage = initialChapter ? initialChapter.targetPageIndex : startOpen ? 2 : 0;
+
   const { portfolio, projects } = usePortfolioData();
-  const [isReady, setIsReady] = useState(false);
-  const [showIntro, setShowIntro] = useState(true);
+  const [isReady, setIsReady] = useState(openImmediately);
+  const [showIntro, setShowIntro] = useState(!openImmediately);
   const [introKey, setIntroKey] = useState(0);
-  const [phase, setPhase] = useState<"closed" | "opening" | "open">("closed");
-  const [currentPageIndex, setCurrentPageIndex] = useState(0);
+  const [phase, setPhase] = useState<"closed" | "opening" | "open">(
+    openImmediately ? "open" : "closed"
+  );
+  const [currentPageIndex, setCurrentPageIndex] = useState(startingPage);
   const [isMobile, setIsMobile] = useState(false);
   const [tocOpen, setTocOpen] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(false); // Disabled by default per spec
@@ -221,6 +243,15 @@ export function BookContainer() {
     }
   }, [portfolio, projects]);
 
+  const contactPageIndex = useMemo(
+    () => bookPages.find((p) => p.chapterId === "contact")?.pageIndex ?? 22,
+    []
+  );
+  const epiloguePageIndex = useMemo(
+    () => bookPages.find((p) => p.chapterId === "epilogue")?.pageIndex ?? 24,
+    []
+  );
+
   const renderPageContent = useCallback(
     (meta: BookPageMeta) => {
       switch (meta.variant) {
@@ -245,6 +276,10 @@ export function BookContainer() {
           return <JourneyChapterLeft />;
         case "journey-right":
           return <JourneyChapterRight />;
+        case "experience-left":
+          return <ExperienceChapterLeft />;
+        case "experience-right":
+          return <ExperienceChapterRight />;
         case "skills-left":
           return <SkillsChapterLeft />;
         case "skills-right":
@@ -264,7 +299,7 @@ export function BookContainer() {
         case "services-right":
           return (
             <ServicesChapterRight
-              onJumpToContact={() => handleNavigateToPage(20)}
+              onJumpToContact={() => handleNavigateToPage(contactPageIndex)}
             />
           );
         case "teaching-left":
@@ -282,15 +317,26 @@ export function BookContainer() {
         case "epilogue-left":
           return (
             <EpilogueLeftPage
-              onJumpToContact={() => handleNavigateToPage(20)}
+              onJumpToContact={() => handleNavigateToPage(contactPageIndex)}
               onCloseBook={handleCloseBook}
             />
           );
         case "epilogue-right":
-          return <EpilogueRightPage isActive={phase === "open" && currentPageIndex >= 22} />;
+          return (
+            <EpilogueRightPage
+              isActive={phase === "open" && currentPageIndex >= epiloguePageIndex}
+            />
+          );
       }
     },
-    [phase, currentPageIndex, handleNavigateToPage, handleCloseBook]
+    [
+      phase,
+      currentPageIndex,
+      contactPageIndex,
+      epiloguePageIndex,
+      handleNavigateToPage,
+      handleCloseBook,
+    ]
   );
 
   const renderedPages = useMemo(
@@ -308,7 +354,7 @@ export function BookContainer() {
   );
 
   return (
-    <main className="relative min-h-screen w-full library-desk-bg flex flex-col items-center justify-center overflow-x-hidden py-3 sm:py-5 px-2 sm:px-4">
+    <main className="relative min-h-screen w-full library-desk-bg flex flex-col items-center justify-center overflow-x-clip py-3 sm:py-5 px-2 sm:px-4">
       <LoadingScreen visible={!isReady} />
       {isReady && showIntro && (
         <TreasureIntro
@@ -375,6 +421,8 @@ export function BookContainer() {
                 bookmarks={bookmarks}
                 onToggleBookmark={handleToggleBookmark}
                 onJumpToPage={handleNavigateToPage}
+                onPrevPage={handlePrevPage}
+                onNextPage={handleNextPage}
                 onDownloadPdf={handleDownloadPdf}
                 isGeneratingPdf={isGeneratingPdf}
                 onReplayIntro={() => {
@@ -387,7 +435,7 @@ export function BookContainer() {
 
               {/* Outer Antique Leather Open Hardcover Frame */}
               <div
-                className={`relative rounded-lg p-2 sm:p-3.5 shadow-book-open border border-black/80 transition-transform duration-500 ${
+                className={`relative z-20 rounded-lg p-2 sm:p-3.5 shadow-book-open border border-black/80 transition-transform duration-500 ${
                   readingMode ? "scale-[1.02]" : ""
                 }`}
                 style={{
@@ -422,16 +470,18 @@ export function BookContainer() {
                 {!isMobile && <BookSpine mode="open" />}
 
                 {/* Interactive Physical Page-Flip Engine */}
-                <div className="relative z-10 rounded-sm overflow-hidden">
-                  <PageFlipEngine
-                    ref={flipEngineRef}
-                    isMobile={isMobile}
-                    onPageChange={(idx) => setCurrentPageIndex(idx)}
-                    onFlipStart={playTurnSound}
-                    initialPage={currentPageIndex}
-                  >
-                    {renderedPages}
-                  </PageFlipEngine>
+                <div className="relative z-10 py-28 -my-28 px-4 sm:px-8 -mx-4 sm:-mx-8 overflow-hidden pointer-events-none">
+                  <div className="pointer-events-auto rounded-sm">
+                    <PageFlipEngine
+                      ref={flipEngineRef}
+                      isMobile={isMobile}
+                      onPageChange={(idx) => setCurrentPageIndex(idx)}
+                      onFlipStart={playTurnSound}
+                      initialPage={currentPageIndex}
+                    >
+                      {renderedPages}
+                    </PageFlipEngine>
+                  </div>
                 </div>
               </div>
             </motion.section>
@@ -445,6 +495,14 @@ export function BookContainer() {
         onClose={() => setTocOpen(false)}
         onNavigate={handleNavigateToPage}
         currentPageIndex={currentPageIndex}
+      />
+
+      {/* Search-engine and screen-reader accessible semantic archive of all book chapters */}
+      <JourneySemanticArchive
+        portfolio={portfolio}
+        projects={projects}
+        activeChapterSlug={initialChapterSlug}
+        useH1={phase === "open"}
       />
     </main>
   );

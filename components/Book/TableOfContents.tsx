@@ -28,7 +28,7 @@ export function TableOfContentsPage({
           <VintageDivider variant="ornate" />
         </div>
 
-        <nav aria-label="Book Chapters" className="mt-2 space-y-1.5">
+        <nav aria-label="Book Chapters" className="mt-1.5 space-y-1">
           {tocEntries.map((entry) => {
             const isActive =
               currentPageIndex >= entry.targetPageIndex &&
@@ -39,20 +39,20 @@ export function TableOfContentsPage({
                 key={entry.id}
                 type="button"
                 onClick={() => onNavigate(entry.targetPageIndex)}
-                className={`w-full text-left group flex items-baseline gap-2 px-2 py-1.5 rounded-sm transition-colors border ${
+                className={`w-full text-left group flex items-baseline gap-2 px-2 py-1 rounded-sm transition-colors border ${
                   isActive
                     ? "bg-antique-gold/20 border-faded-sepia/45"
                     : "border-transparent hover:bg-old-paper/45 hover:border-faded-sepia/30"
                 }`}
               >
-                <span className="font-chapter text-[10px] tracking-[0.14em] text-antique-leather shrink-0 w-24">
+                <span className="font-chapter text-[9.5px] tracking-[0.14em] text-antique-leather shrink-0 w-24">
                   {entry.roman}
                 </span>
                 <span className="flex-1 min-w-0">
-                  <span className="block font-heading font-semibold text-sm sm:text-[15px] text-dark-ink group-hover:text-antique-leather transition-colors truncate">
+                  <span className="block font-heading font-semibold text-[13.5px] sm:text-sm text-dark-ink group-hover:text-antique-leather transition-colors truncate leading-tight">
                     {entry.title}
                   </span>
-                  <span className="block font-fell italic text-[11px] text-muted-brown truncate">
+                  <span className="block font-fell italic text-[10.5px] text-muted-brown truncate leading-tight">
                     {entry.subtitle}
                   </span>
                 </span>
@@ -60,7 +60,7 @@ export function TableOfContentsPage({
                   aria-hidden="true"
                   className="hidden sm:block flex-1 border-b border-dotted border-faded-sepia/50 mx-1"
                 />
-                <span className="font-chapter text-xs text-dark-ink/85 shrink-0">
+                <span className="font-chapter text-[11px] text-dark-ink/85 shrink-0">
                   {entry.targetRomanPage}
                 </span>
               </button>

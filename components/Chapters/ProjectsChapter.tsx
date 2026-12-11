@@ -32,7 +32,7 @@ export function ProjectCaseStudyPage({
         {showChapterBanner && (
           <div className="text-center mb-1.5">
             <p className="font-chapter text-[9.5px] tracking-[0.26em] text-muted-brown uppercase">
-              Chapter IV · Works and Creations
+              Chapter V · Works and Creations
             </p>
             <h2 className="font-chapter text-base sm:text-lg tracking-[0.14em] text-dark-ink">
               THINGS I HAVE BUILT
@@ -62,6 +62,8 @@ export function ProjectCaseStudyPage({
             <img
               src={activeImage}
               alt={activeAlt}
+              width={400}
+              height={240}
               loading="lazy"
               className="w-full h-full object-cover object-top transition-opacity duration-300"
             />

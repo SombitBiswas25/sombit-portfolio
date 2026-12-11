@@ -1,0 +1,19 @@
+[11-Dec-2026 13:39:21 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000]: General error: 1 no such column: content_html in Command line code:1
+Stack trace:
+#0 Command line code(1): PDO->prepare('SELECT slug, ti...')
+#1 {main}
+  thrown in Command line code on line 1
+[11-Dec-2026 14:03:46 UTC] PHP Warning:  file_get_contents(): https:// wrapper is disabled in the server configuration by allow_url_fopen=0 in Command line code on line 11
+[11-Dec-2026 14:03:46 UTC] PHP Warning:  file_get_contents(https://sombit.itztec.com/): Failed to open stream: no suitable wrapper could be found in Command line code on line 11
+[11-Dec-2026 14:03:46 UTC] PHP Warning:  file_get_contents(): https:// wrapper is disabled in the server configuration by allow_url_fopen=0 in Command line code on line 11
+[11-Dec-2026 14:03:46 UTC] PHP Warning:  file_get_contents(https://sombit.itztec.com/journey): Failed to open stream: no suitable wrapper could be found in Command line code on line 11
+[11-Dec-2026 14:03:46 UTC] PHP Warning:  file_get_contents(): https:// wrapper is disabled in the server configuration by allow_url_fopen=0 in Command line code on line 11
+[11-Dec-2026 14:03:46 UTC] PHP Warning:  file_get_contents(https://sombit.itztec.com/journey/projects): Failed to open stream: no suitable wrapper could be found in Command line code on line 11
+[11-Dec-2026 14:03:46 UTC] PHP Warning:  file_get_contents(): https:// wrapper is disabled in the server configuration by allow_url_fopen=0 in Command line code on line 11
+[11-Dec-2026 14:03:46 UTC] PHP Warning:  file_get_contents(https://sombit.itztec.com/blog): Failed to open stream: no suitable wrapper could be found in Command line code on line 11
+[11-Dec-2026 14:03:46 UTC] PHP Warning:  file_get_contents(): https:// wrapper is disabled in the server configuration by allow_url_fopen=0 in Command line code on line 11
+[11-Dec-2026 14:03:46 UTC] PHP Warning:  file_get_contents(https://sombit.itztec.com/blog/my-first-blog): Failed to open stream: no suitable wrapper could be found in Command line code on line 11
+[11-Dec-2026 14:03:46 UTC] PHP Warning:  file_get_contents(): https:// wrapper is disabled in the server configuration by allow_url_fopen=0 in Command line code on line 49
+[11-Dec-2026 14:03:46 UTC] PHP Warning:  file_get_contents(https://sombit.itztec.com/sitemap.xml): Failed to open stream: no suitable wrapper could be found in Command line code on line 49
+[11-Dec-2026 14:03:46 UTC] PHP Warning:  file_get_contents(): https:// wrapper is disabled in the server configuration by allow_url_fopen=0 in Command line code on line 59
+[11-Dec-2026 14:03:46 UTC] PHP Warning:  file_get_contents(https://sombit.itztec.com/robots.txt): Failed to open stream: no suitable wrapper could be found in Command line code on line 59

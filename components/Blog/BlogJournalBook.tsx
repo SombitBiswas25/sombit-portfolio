@@ -396,7 +396,10 @@ export function BlogJournalBook({
                           <img
                             src={post.coverImage}
                             alt={post.coverImageAlt || post.title}
+                            width={80}
+                            height={80}
                             loading="lazy"
+                            decoding="async"
                             className="w-16 h-16 sm:w-20 sm:h-20 object-cover rounded-sm border border-faded-sepia/50 shrink-0"
                           />
                         )}
@@ -513,7 +516,7 @@ export function BlogJournalBook({
   }, [phase]);
 
   return (
-    <main className="relative min-h-screen w-full bg-[#100D09] flex flex-col items-center justify-center overflow-x-hidden py-3 sm:py-5 px-2 sm:px-4">
+    <main className="relative min-h-screen w-full bg-[#100D09] flex flex-col items-center justify-center overflow-x-clip py-3 sm:py-5 px-2 sm:px-4">
       <WorldMapBackdrop variant="book" />
 
       <div className="relative z-20 w-full flex flex-col items-center justify-center">
@@ -597,7 +600,7 @@ export function BlogJournalBook({
               </div>
 
               <div
-                className="relative rounded-lg p-2 sm:p-3.5 shadow-book-open border border-black/85"
+                className="relative z-20 rounded-lg p-2 sm:p-3.5 shadow-book-open border border-black/85"
                 style={{
                   backgroundImage: "url('/textures/leather-back.jpg')",
                   backgroundSize: "cover",
@@ -626,17 +629,19 @@ export function BlogJournalBook({
                   </>
                 )}
 
-                <div className="relative z-10 rounded-sm overflow-hidden">
-                  <PageFlipEngine
-                    key={`journal-${bookLeaves.length}-${isMobile ? "m" : "d"}`}
-                    ref={flipEngineRef}
-                    isMobile={isMobile}
-                    onPageChange={(idx) => setCurrentPageIndex(idx)}
-                    onFlipStart={playTurn}
-                    initialPage={0}
-                  >
-                    {bookLeaves}
-                  </PageFlipEngine>
+                <div className="relative z-10 py-28 -my-28 px-4 sm:px-8 -mx-4 sm:-mx-8 overflow-hidden pointer-events-none">
+                  <div className="pointer-events-auto rounded-sm">
+                    <PageFlipEngine
+                      key={`journal-${bookLeaves.length}-${isMobile ? "m" : "d"}`}
+                      ref={flipEngineRef}
+                      isMobile={isMobile}
+                      onPageChange={(idx) => setCurrentPageIndex(idx)}
+                      onFlipStart={playTurn}
+                      initialPage={0}
+                    >
+                      {bookLeaves}
+                    </PageFlipEngine>
+                  </div>
                 </div>
               </div>
             </motion.section>

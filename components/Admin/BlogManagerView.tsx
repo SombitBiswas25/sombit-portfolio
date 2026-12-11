@@ -13,11 +13,13 @@ import {
   Globe,
   Archive,
   FileText,
+  MessageSquare,
   Star,
 } from "lucide-react";
 import {
   BlogArticle,
   BlogCategory,
+  BlogComment,
   BlogMediaItem,
   BlogSettings,
   BlogStatus,
@@ -29,7 +31,14 @@ import { BlogArticleBook } from "@/components/Blog/BlogArticleBook";
 
 interface BlogManagerViewProps {
   csrfToken: string;
-  initialView?: "blogs" | "categories" | "tags" | "media" | "settings";
+  initialView?:
+    | "blogs"
+    | "drafts"
+    | "comments"
+    | "categories"
+    | "tags"
+    | "media"
+    | "settings";
 }
 
 export function BlogManagerView({
@@ -63,6 +72,7 @@ export function BlogManagerView({
   const [tags, setTags] = useState<BlogTag[]>([]);
   const [settings, setSettings] = useState<BlogSettings>(DEFAULT_BLOG_SETTINGS);
   const [media, setMedia] = useState<BlogMediaItem[]>([]);
+  const [commentsList, setCommentsList] = useState<BlogComment[]>([]);
 
   // New Category Form
   const [catName, setCatName] = useState("");
@@ -98,8 +108,9 @@ export function BlogManagerView({
         page: String(page),
         sort,
       });
+      const activeStatus = view === "drafts" ? "DRAFT" : statusFilter;
       if (q.trim()) params.set("q", q.trim());
-      if (statusFilter) params.set("status", statusFilter);
+      if (activeStatus) params.set("status", activeStatus);
       if (categoryFilter) params.set("category", categoryFilter);
       if (dateFrom) params.set("date_from", dateFrom);
       if (dateTo) params.set("date_to", dateTo);
@@ -118,7 +129,7 @@ export function BlogManagerView({
     } finally {
       setLoading(false);
     }
-  }, [page, sort, q, statusFilter, categoryFilter, dateFrom, dateTo]);
+  }, [page, sort, q, statusFilter, view, categoryFilter, dateFrom, dateTo]);
 
   const loadMedia = useCallback(async () => {
     setLoading(true);
@@ -136,19 +147,37 @@ export function BlogManagerView({
     }
   }, []);
 
+  const loadComments = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await fetch("/api/blogs_admin.php?action=comments", {
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        setCommentsList(data.comments || []);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     void loadMeta();
   }, [loadMeta]);
 
   useEffect(() => {
-    if (view === "blogs") {
+    if (view === "blogs" || view === "drafts") {
       void loadBlogs();
     } else if (view === "media") {
       void loadMedia();
+    } else if (view === "comments") {
+      void loadComments();
     } else {
       setLoading(false);
     }
-  }, [view, loadBlogs, loadMedia]);
+  }, [view, loadBlogs, loadMedia, loadComments]);
 
   const changeStatus = async (id: number, status: BlogStatus) => {
     setNotice(null);
@@ -286,6 +315,49 @@ export function BlogManagerView({
     }
   };
 
+  const toggleCommentStatus = async (
+    id: number,
+    status: "APPROVED" | "HIDDEN"
+  ) => {
+    setNotice(null);
+    const res = await fetch("/api/blogs_admin.php?action=toggle_comment", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRF-Token": csrfToken,
+      },
+      body: JSON.stringify({ id, status }),
+    });
+    const data = await res.json();
+    if (res.ok && data.ok) {
+      setNotice({ type: "success", text: data.message });
+      await loadComments();
+    } else {
+      setNotice({ type: "error", text: data.error || "Update failed." });
+    }
+  };
+
+  const deleteComment = async (id: number) => {
+    setNotice(null);
+    const res = await fetch("/api/blogs_admin.php?action=delete_comment", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRF-Token": csrfToken,
+      },
+      body: JSON.stringify({ id }),
+    });
+    const data = await res.json();
+    if (res.ok && data.ok) {
+      setNotice({ type: "success", text: data.message });
+      await loadComments();
+    } else {
+      setNotice({ type: "error", text: data.error || "Delete failed." });
+    }
+  };
+
   const saveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     setNotice(null);
@@ -342,6 +414,11 @@ export function BlogManagerView({
             {(
               [
                 ["blogs", "All Blogs"],
+                [
+                  "drafts",
+                  counts.DRAFT ? `Drafts (${counts.DRAFT})` : "Drafts",
+                ],
+                ["comments", "Comments"],
                 ["categories", "Categories"],
                 ["tags", "Tags"],
                 ["media", "Media Library"],
@@ -351,7 +428,10 @@ export function BlogManagerView({
               <button
                 key={k}
                 type="button"
-                onClick={() => setView(k)}
+                onClick={() => {
+                  setPage(1);
+                  setView(k);
+                }}
                 className={`px-3 py-1.5 rounded-sm border font-chapter text-[11px] tracking-[0.12em] ${
                   view === k
                     ? "bg-antique-gold text-dark-ink border-antique-gold font-semibold"
@@ -372,35 +452,56 @@ export function BlogManagerView({
           </Link>
         </div>
 
-        {/* ALL BLOGS VIEW */}
-        {view === "blogs" && (
+        {/* ALL BLOGS & DRAFTS VIEWS */}
+        {(view === "blogs" || view === "drafts") && (
           <section className="parchment-page-surface text-dark-ink border-2 border-antique-leather rounded-md p-5 shadow-2xl space-y-4">
-            {/* Status Counters */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              {(["PUBLISHED", "SCHEDULED", "DRAFT", "ARCHIVED"] as BlogStatus[]).map(
-                (st) => (
-                  <button
-                    key={st}
-                    type="button"
-                    onClick={() =>
-                      setStatusFilter(statusFilter === st ? "" : st)
-                    }
-                    className={`p-2.5 rounded-sm border text-left transition-colors ${
-                      statusFilter === st
-                        ? "bg-antique-leather text-vintage-cream border-antique-leather"
-                        : "bg-old-paper/30 border-faded-sepia/45 hover:bg-old-paper/55"
-                    }`}
-                  >
-                    <span className="block font-chapter text-[9.5px] tracking-[0.16em] opacity-80">
-                      {st}
-                    </span>
-                    <span className="font-heading font-bold text-xl">
-                      {counts[st] || 0}
-                    </span>
-                  </button>
-                )
-              )}
-            </div>
+            {view === "drafts" ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-faded-sepia/35 pb-2.5">
+                <div>
+                  <h2 className="font-chapter text-base tracking-[0.14em]">
+                    DRAFT CHRONICLES ({counts.DRAFT || 0})
+                  </h2>
+                  <p className="font-fell italic text-xs text-muted-brown">
+                    Work-in-progress entries saved privately before publishing.
+                  </p>
+                </div>
+                <Link
+                  href="/admin/blogs/create"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-antique-leather text-vintage-cream text-xs font-chapter tracking-[0.12em]"
+                >
+                  <Plus className="w-3.5 h-3.5 text-antique-gold" />
+                  <span>NEW DRAFT</span>
+                </Link>
+              </div>
+            ) : (
+              /* Status Counters */
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                {(["PUBLISHED", "SCHEDULED", "DRAFT", "ARCHIVED"] as BlogStatus[]).map(
+                  (st) => (
+                    <button
+                      key={st}
+                      type="button"
+                      onClick={() => {
+                        setPage(1);
+                        setStatusFilter(statusFilter === st ? "" : st);
+                      }}
+                      className={`p-2.5 rounded-sm border text-left transition-colors ${
+                        statusFilter === st
+                          ? "bg-antique-leather text-vintage-cream border-antique-leather"
+                          : "bg-old-paper/30 border-faded-sepia/45 hover:bg-old-paper/55"
+                      }`}
+                    >
+                      <span className="block font-chapter text-[9.5px] tracking-[0.16em] opacity-80">
+                        {st}
+                      </span>
+                      <span className="font-heading font-bold text-xl">
+                        {counts[st] || 0}
+                      </span>
+                    </button>
+                  )
+                )}
+              </div>
+            )}
 
             {/* Filters & Search */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
@@ -478,18 +579,25 @@ export function BlogManagerView({
               <div className="py-12 text-center border border-dashed border-faded-sepia/50 rounded-sm bg-old-paper/20 space-y-3">
                 <FileText className="w-8 h-8 text-muted-brown mx-auto opacity-65" />
                 <p className="font-chapter text-sm tracking-[0.14em]">
-                  NO BLOG ARTICLES YET
+                  {view === "drafts"
+                    ? "NO DRAFT CHRONICLES YET"
+                    : "NO BLOG ARTICLES YET"}
                 </p>
                 <p className="font-body text-xs text-muted-brown max-w-md mx-auto">
-                  Create your first entry for &ldquo;{settings.bookTitle}&rdquo;
-                  using the rich text editor.
+                  {view === "drafts"
+                    ? "Save any article as a draft from the editor to keep working on it privately before publishing."
+                    : `Create your first entry for “${settings.bookTitle}” using the rich text editor.`}
                 </p>
                 <Link
                   href="/admin/blogs/create"
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-sm bg-antique-leather text-vintage-cream font-chapter text-xs tracking-[0.14em]"
                 >
                   <Plus className="w-3.5 h-3.5 text-antique-gold" />
-                  <span>WRITE FIRST CHRONICLE</span>
+                  <span>
+                    {view === "drafts"
+                      ? "START A NEW DRAFT"
+                      : "WRITE FIRST CHRONICLE"}
+                  </span>
                 </Link>
               </div>
             ) : (
@@ -643,6 +751,96 @@ export function BlogManagerView({
                     Next
                   </button>
                 </div>
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* COMMENTS MODERATION VIEW */}
+        {view === "comments" && (
+          <section className="parchment-page-surface text-dark-ink border-2 border-antique-leather rounded-md p-5 shadow-2xl space-y-4">
+            <h2 className="font-chapter text-base tracking-[0.14em] border-b border-faded-sepia/35 pb-2">
+              READER COMMENTS ({commentsList.length})
+            </h2>
+            {loading ? (
+              <p className="py-8 text-center font-fell italic text-sm text-muted-brown">
+                Loading reader comments...
+              </p>
+            ) : commentsList.length === 0 ? (
+              <div className="py-10 text-center border border-dashed border-faded-sepia/50 rounded-sm bg-old-paper/20 space-y-2">
+                <MessageSquare className="w-7 h-7 text-muted-brown mx-auto opacity-65" />
+                <p className="font-chapter text-sm tracking-[0.14em]">
+                  NO READER COMMENTS YET
+                </p>
+                <p className="font-body text-xs text-muted-brown">
+                  Comments submitted by readers at the end of blog articles will appear here.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {commentsList.map((c) => (
+                  <div
+                    key={c.id}
+                    className="p-3 border border-faded-sepia/45 bg-old-paper/20 rounded-sm flex flex-col sm:flex-row sm:items-start justify-between gap-3"
+                  >
+                    <div className="space-y-1 min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <span className="font-heading font-bold text-dark-ink">
+                          {c.authorName}
+                        </span>
+                        <span className="font-ui text-[11px] text-muted-brown">
+                          on{" "}
+                          <a
+                            href={`/blog/${c.blogSlug}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="underline hover:text-antique-leather"
+                          >
+                            {c.blogTitle}
+                          </a>
+                        </span>
+                        <span className="font-ui text-[10.5px] text-muted-brown">
+                          · {c.createdAt.slice(0, 16)} UTC
+                        </span>
+                        <span
+                          className={`px-1.5 py-0.5 rounded-sm font-chapter text-[9px] tracking-[0.12em] border ${
+                            c.status === "HIDDEN"
+                              ? "bg-[#7C3427]/15 border-[#7C3427]/45 text-[#7C3427]"
+                              : "bg-antique-gold/25 border-antique-leather/45 text-dark-ink"
+                          }`}
+                        >
+                          {c.status || "APPROVED"}
+                        </span>
+                      </div>
+                      <p className="font-body text-xs text-dark-ink/90 whitespace-pre-wrap break-words">
+                        {c.commentText}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void toggleCommentStatus(
+                            c.id,
+                            c.status === "HIDDEN" ? "APPROVED" : "HIDDEN"
+                          )
+                        }
+                        className="px-2.5 py-1 rounded-sm border border-faded-sepia/55 text-[11px] font-ui hover:bg-old-paper"
+                      >
+                        {c.status === "HIDDEN" ? "Approve" : "Hide"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void deleteComment(c.id)}
+                        aria-label={`Delete comment by ${c.authorName}`}
+                        className="p-1.5 rounded border border-[#7C3427]/45 text-[#7C3427] hover:bg-[#7C3427]/10"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
               </div>
             )}
           </section>
@@ -906,6 +1104,71 @@ export function BlogManagerView({
                   />
                 </div>
               </div>
+
+              <div className="pt-3 border-t border-faded-sepia/35 space-y-3">
+                <div>
+                  <h3 className="font-chapter text-xs tracking-[0.14em] uppercase">
+                    Search Console, Bing &amp; Google Analytics 4 (Optional)
+                  </h3>
+                  <p className="font-ui text-[11px] text-muted-brown">
+                    Leave blank unless adding your real verification tokens or GA4 Measurement ID.
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block font-chapter text-[10px] tracking-[0.14em] uppercase mb-1">
+                      Google Verification Code
+                    </label>
+                    <input
+                      type="text"
+                      value={settings.googleSiteVerification || ""}
+                      onChange={(e) =>
+                        setSettings({
+                          ...settings,
+                          googleSiteVerification: e.target.value,
+                        })
+                      }
+                      placeholder="google-site-verification token"
+                      className="w-full px-2.5 py-1.5 rounded-sm border border-faded-sepia/60 bg-vintage-cream/85 text-xs font-ui"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-chapter text-[10px] tracking-[0.14em] uppercase mb-1">
+                      Bing Verification Code
+                    </label>
+                    <input
+                      type="text"
+                      value={settings.bingSiteVerification || ""}
+                      onChange={(e) =>
+                        setSettings({
+                          ...settings,
+                          bingSiteVerification: e.target.value,
+                        })
+                      }
+                      placeholder="msvalidate.01 token"
+                      className="w-full px-2.5 py-1.5 rounded-sm border border-faded-sepia/60 bg-vintage-cream/85 text-xs font-ui"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-chapter text-[10px] tracking-[0.14em] uppercase mb-1">
+                      GA4 Measurement ID
+                    </label>
+                    <input
+                      type="text"
+                      value={settings.ga4MeasurementId || ""}
+                      onChange={(e) =>
+                        setSettings({
+                          ...settings,
+                          ga4MeasurementId: e.target.value,
+                        })
+                      }
+                      placeholder="G-XXXXXXXXXX"
+                      className="w-full px-2.5 py-1.5 rounded-sm border border-faded-sepia/60 bg-vintage-cream/85 text-xs font-ui"
+                    />
+                  </div>
+                </div>
+              </div>
+
               <button
                 type="submit"
                 className="px-4 py-2 rounded-sm bg-antique-leather text-vintage-cream font-chapter text-xs tracking-[0.16em]"

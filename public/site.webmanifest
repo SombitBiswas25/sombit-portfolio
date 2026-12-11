@@ -1,0 +1,21 @@
+{
+  "name": "The Story & Chronicles of Sombit",
+  "short_name": "Sombit Portfolio",
+  "description": "Interactive digital book portfolio and journal of Sombit Biswas — Full-Stack Web Developer & Programming Instructor.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#100D09",
+  "theme_color": "#302017",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "/images/sombit.png",
+      "sizes": "400x440",
+      "type": "image/png"
+    }
+  ]
+}

@@ -19,9 +19,11 @@ import {
   BlogStatus,
   BlogTag,
   DEFAULT_BLOG_SETTINGS,
+  MetaRobotsOption,
 } from "@/types/blog";
 import { RichTextEditor } from "./RichTextEditor";
 import { BlogArticleBook } from "@/components/Blog/BlogArticleBook";
+import { uploadImageFile } from "@/lib/uploadImage";
 
 interface BlogEditorFormProps {
   mode: "create" | "edit";
@@ -83,6 +85,15 @@ export function BlogEditorForm({
   const [seoTitle, setSeoTitle] = useState("");
   const [seoDescription, setSeoDescription] = useState("");
   const [seoKeywords, setSeoKeywords] = useState("");
+  const [focusKeyword, setFocusKeyword] = useState("");
+  const [canonicalUrl, setCanonicalUrl] = useState("");
+  const [ogImage, setOgImage] = useState("");
+  const [ogUploading, setOgUploading] = useState(false);
+  const [metaRobots, setMetaRobots] =
+    useState<MetaRobotsOption>("index, follow");
+  const [slugAvailability, setSlugAvailability] = useState<{
+    status: "idle" | "checking" | "available" | "taken" | "invalid";
+  }>({ status: "idle" });
 
   const [coverUploading, setCoverUploading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -144,6 +155,10 @@ export function BlogEditorForm({
           setSeoTitle(b.seoTitle || "");
           setSeoDescription(b.seoDescription || "");
           setSeoKeywords(b.seoKeywords || "");
+          setFocusKeyword(b.focusKeyword || "");
+          setCanonicalUrl(b.canonicalUrl || "");
+          setOgImage(b.ogImage || "");
+          setMetaRobots((b.metaRobots as MetaRobotsOption) || "index, follow");
         }
       } catch (err) {
         setNotice({
@@ -158,6 +173,46 @@ export function BlogEditorForm({
     void load();
   }, [mode, blogId, defaultAuthor]);
 
+  useEffect(() => {
+    const trimmed = slug.trim();
+    if (!trimmed) {
+      setSlugAvailability({ status: "idle" });
+      return;
+    }
+    if (!/^[a-z0-9-]+$/.test(trimmed)) {
+      setSlugAvailability({ status: "invalid" });
+      return;
+    }
+    let cancelled = false;
+    setSlugAvailability({ status: "checking" });
+    const timer = window.setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `/api/blogs_admin.php?action=check_slug&slug=${encodeURIComponent(
+            trimmed
+          )}&exclude_id=${savedId}`,
+          { credentials: "same-origin", cache: "no-store" }
+        );
+        const data = await res.json();
+        if (cancelled) return;
+        if (res.ok && data.ok) {
+          setSlugAvailability({
+            status: data.available ? "available" : "taken",
+          });
+        } else {
+          setSlugAvailability({ status: "idle" });
+        }
+      } catch {
+        if (!cancelled) setSlugAvailability({ status: "idle" });
+      }
+    }, 320);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [slug, savedId]);
+
   const handleTitleChange = (val: string) => {
     setTitle(val);
     if (!slugManuallyEdited) {
@@ -169,40 +224,20 @@ export function BlogEditorForm({
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
-      setNotice({
-        type: "error",
-        text: "Cover image must be PNG, JPG, or WebP.",
-      });
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      setNotice({
-        type: "error",
-        text: "Cover image must be 5 MB or smaller.",
-      });
-      return;
-    }
 
     setCoverUploading(true);
     setNotice(null);
     try {
-      const fd = new FormData();
-      fd.append("file", file);
-      if (coverAlt) fd.append("altText", coverAlt);
-      if (coverCaption) fd.append("caption", coverCaption);
-      if (savedId > 0) fd.append("blogId", String(savedId));
-
-      const res = await fetch("/api/upload.php", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "X-CSRF-Token": csrfToken },
-        body: fd,
-      });
-      const data = await res.json();
-      if (!res.ok || !data.ok || !data.url) {
-        throw new Error(data.error || "Cover upload failed.");
-      }
+      const data = await uploadImageFile(
+        file,
+        {
+          csrfToken,
+          altText: coverAlt,
+          caption: coverCaption,
+          blogId: savedId > 0 ? savedId : null,
+        },
+        "Cover upload failed."
+      );
       setCoverImage(data.url);
       setNotice({ type: "success", text: "Cover image uploaded." });
     } catch (err) {
@@ -212,6 +247,35 @@ export function BlogEditorForm({
       });
     } finally {
       setCoverUploading(false);
+    }
+  };
+
+  const handleUploadOgImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    setOgUploading(true);
+    setNotice(null);
+    try {
+      const data = await uploadImageFile(
+        file,
+        {
+          csrfToken,
+          altText: seoTitle || title,
+          blogId: savedId > 0 ? savedId : null,
+        },
+        "OG image upload failed."
+      );
+      setOgImage(data.url);
+      setNotice({ type: "success", text: "Open Graph image uploaded." });
+    } catch (err) {
+      setNotice({
+        type: "error",
+        text: err instanceof Error ? err.message : "OG image upload failed.",
+      });
+    } finally {
+      setOgUploading(false);
     }
   };
 
@@ -227,16 +291,18 @@ export function BlogEditorForm({
       setNotice({ type: "error", text: "Please enter a valid slug." });
       return;
     }
-    if (excerpt.trim().length < 5) {
-      setNotice({
-        type: "error",
-        text: "Please enter a short description / excerpt.",
-      });
-      return;
-    }
-    if (!content.trim() || content.trim() === "<p></p>") {
-      setNotice({ type: "error", text: "Please write main blog content." });
-      return;
+    if (targetStatus !== "DRAFT") {
+      if (excerpt.trim().length < 5) {
+        setNotice({
+          type: "error",
+          text: "Please enter a short description / excerpt.",
+        });
+        return;
+      }
+      if (!content.trim() || content.trim() === "<p></p>") {
+        setNotice({ type: "error", text: "Please write main blog content." });
+        return;
+      }
     }
     if (!categoryId) {
       setNotice({ type: "error", text: "Please choose a category." });
@@ -288,6 +354,10 @@ export function BlogEditorForm({
           seoTitle: seoTitle.trim(),
           seoDescription: seoDescription.trim(),
           seoKeywords: seoKeywords.trim(),
+          focusKeyword: focusKeyword.trim(),
+          canonicalUrl: canonicalUrl.trim(),
+          ogImage: ogImage.trim(),
+          metaRobots,
           publishedAt: publishedAtIso,
           tags: tagsArray,
         }),
@@ -306,6 +376,8 @@ export function BlogEditorForm({
           data.message +
           (targetStatus === "PUBLISHED"
             ? ` Live at /blog/${data.slug}`
+            : targetStatus === "DRAFT"
+            ? " Saved in Drafts (/admin/blogs/drafts)."
             : ""),
       });
     } catch (err) {
@@ -373,13 +445,21 @@ export function BlogEditorForm({
       <div className="space-y-4">
         {/* Top Action Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <Link
-            href="/admin/blogs"
-            className="inline-flex items-center gap-1.5 text-xs font-ui text-parchment/85 hover:text-vintage-cream"
-          >
-            <ArrowLeft className="w-3.5 h-3.5 text-antique-gold" />
-            <span>Back to All Blogs</span>
-          </Link>
+          <div className="flex items-center gap-3">
+            <Link
+              href="/admin/blogs"
+              className="inline-flex items-center gap-1.5 text-xs font-ui text-parchment/85 hover:text-vintage-cream"
+            >
+              <ArrowLeft className="w-3.5 h-3.5 text-antique-gold" />
+              <span>Back to All Blogs</span>
+            </Link>
+            <Link
+              href="/admin/blogs/drafts"
+              className="text-xs font-ui text-antique-gold/90 hover:text-antique-gold underline underline-offset-2"
+            >
+              Drafts
+            </Link>
+          </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -630,7 +710,7 @@ export function BlogEditorForm({
                       {coverUploading ? "UPLOADING..." : "UPLOAD COVER IMAGE"}
                     </span>
                     <span className="font-ui text-[10px] text-muted-brown">
-                      PNG, JPG, WebP · Max 5 MB
+                      PNG, JPG, WebP · No size limit
                     </span>
                     <input
                       type="file"
@@ -709,30 +789,101 @@ export function BlogEditorForm({
                 <h2 className="font-chapter text-xs tracking-[0.16em] border-b border-faded-sepia/35 pb-1">
                   SEO METADATA (OPTIONAL)
                 </h2>
+
                 <div>
-                  <label className="block font-chapter text-[10px] tracking-[0.14em] uppercase mb-1">
-                    SEO Title
-                  </label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="font-chapter text-[10px] tracking-[0.14em] uppercase">
+                      SEO Title
+                    </label>
+                    <span
+                      className={`font-ui text-[10px] ${
+                        seoTitle.length > 60
+                          ? "text-[#7C3427] font-semibold"
+                          : "text-muted-brown"
+                      }`}
+                    >
+                      {seoTitle.length}/60
+                    </span>
+                  </div>
                   <input
                     type="text"
                     value={seoTitle}
                     onChange={(e) => setSeoTitle(e.target.value)}
-                    placeholder="Defaults to blog title"
+                    placeholder={title || "Defaults to blog title"}
                     className="w-full px-2.5 py-1.5 rounded-sm border border-faded-sepia/60 bg-vintage-cream/85 text-xs font-ui"
                   />
                 </div>
+
                 <div>
-                  <label className="block font-chapter text-[10px] tracking-[0.14em] uppercase mb-1">
-                    SEO Description
-                  </label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="font-chapter text-[10px] tracking-[0.14em] uppercase">
+                      SEO Description
+                    </label>
+                    <span
+                      className={`font-ui text-[10px] ${
+                        seoDescription.length > 160
+                          ? "text-[#7C3427] font-semibold"
+                          : "text-muted-brown"
+                      }`}
+                    >
+                      {seoDescription.length}/160
+                    </span>
+                  </div>
                   <textarea
                     rows={2}
                     value={seoDescription}
                     onChange={(e) => setSeoDescription(e.target.value)}
-                    placeholder="Defaults to excerpt"
+                    placeholder={excerpt || "Defaults to excerpt"}
                     className="w-full px-2.5 py-1.5 rounded-sm border border-faded-sepia/60 bg-vintage-cream/85 text-xs font-ui"
                   />
                 </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="font-chapter text-[10px] tracking-[0.14em] uppercase">
+                      SEO Slug
+                    </label>
+                    {slugAvailability.status === "available" && (
+                      <span className="font-ui text-[10px] text-emerald-800 font-semibold">
+                        Available
+                      </span>
+                    )}
+                    {slugAvailability.status === "taken" && (
+                      <span className="font-ui text-[10px] text-[#7C3427] font-semibold">
+                        Duplicate slug
+                      </span>
+                    )}
+                    {slugAvailability.status === "checking" && (
+                      <span className="font-ui text-[10px] text-muted-brown">
+                        Checking...
+                      </span>
+                    )}
+                  </div>
+                  <input
+                    type="text"
+                    value={slug}
+                    onChange={(e) => {
+                      setSlugManuallyEdited(true);
+                      setSlug(makeSlug(e.target.value));
+                    }}
+                    placeholder="my-seo-friendly-slug"
+                    className="w-full px-2.5 py-1.5 rounded-sm border border-faded-sepia/60 bg-vintage-cream/85 text-xs font-ui"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-chapter text-[10px] tracking-[0.14em] uppercase mb-1">
+                    Focus Keyword
+                  </label>
+                  <input
+                    type="text"
+                    value={focusKeyword}
+                    onChange={(e) => setFocusKeyword(e.target.value)}
+                    placeholder="e.g. full stack portfolio"
+                    className="w-full px-2.5 py-1.5 rounded-sm border border-faded-sepia/60 bg-vintage-cream/85 text-xs font-ui"
+                  />
+                </div>
+
                 <div>
                   <label className="block font-chapter text-[10px] tracking-[0.14em] uppercase mb-1">
                     SEO Keywords
@@ -744,6 +895,121 @@ export function BlogEditorForm({
                     placeholder="web development, full stack, sombit biswas"
                     className="w-full px-2.5 py-1.5 rounded-sm border border-faded-sepia/60 bg-vintage-cream/85 text-xs font-ui"
                   />
+                </div>
+
+                <div>
+                  <label className="block font-chapter text-[10px] tracking-[0.14em] uppercase mb-1">
+                    Canonical URL
+                  </label>
+                  <input
+                    type="url"
+                    value={canonicalUrl}
+                    onChange={(e) => setCanonicalUrl(e.target.value)}
+                    placeholder={`https://sombit.itztec.com/blog/${slug || "your-slug"}`}
+                    className="w-full px-2.5 py-1.5 rounded-sm border border-faded-sepia/60 bg-vintage-cream/85 text-xs font-ui"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-chapter text-[10px] tracking-[0.14em] uppercase mb-1">
+                    Open Graph Image
+                  </label>
+                  <div className="space-y-1.5">
+                    <input
+                      type="text"
+                      value={ogImage}
+                      onChange={(e) => setOgImage(e.target.value)}
+                      placeholder={coverImage || "/images/sombit.png"}
+                      className="w-full px-2.5 py-1.5 rounded-sm border border-faded-sepia/60 bg-vintage-cream/85 text-xs font-ui"
+                    />
+                    <div className="flex flex-wrap gap-1.5">
+                      {coverImage && (
+                        <button
+                          type="button"
+                          onClick={() => setOgImage(coverImage)}
+                          className="px-2 py-0.5 rounded-sm border border-faded-sepia/55 bg-vintage-cream text-[10px] font-ui hover:bg-old-paper"
+                        >
+                          Use Cover Image
+                        </button>
+                      )}
+                      <label className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm border border-antique-leather/60 bg-antique-leather text-vintage-cream text-[10px] font-ui cursor-pointer">
+                        <Upload className="w-2.5 h-2.5 text-antique-gold" />
+                        <span>{ogUploading ? "Uploading..." : "Upload OG"}</span>
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          disabled={ogUploading}
+                          onChange={handleUploadOgImage}
+                          className="hidden"
+                        />
+                      </label>
+                      {ogImage && (
+                        <button
+                          type="button"
+                          onClick={() => setOgImage("")}
+                          className="px-2 py-0.5 rounded-sm border border-[#7C3427]/50 text-[#7C3427] text-[10px] font-ui"
+                        >
+                          Clear
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block font-chapter text-[10px] tracking-[0.14em] uppercase mb-1">
+                    Meta Robots
+                  </label>
+                  <select
+                    value={metaRobots}
+                    onChange={(e) =>
+                      setMetaRobots(e.target.value as MetaRobotsOption)
+                    }
+                    className="w-full px-2.5 py-1.5 rounded-sm border border-faded-sepia/60 bg-vintage-cream/85 text-xs font-ui"
+                  >
+                    <option value="index, follow">index, follow (Public)</option>
+                    <option value="noindex, follow">noindex, follow</option>
+                    <option value="index, nofollow">index, nofollow</option>
+                    <option value="noindex, nofollow">noindex, nofollow (Hidden)</option>
+                  </select>
+                </div>
+
+                {/* Google Search Snippet Preview */}
+                <div className="pt-2 border-t border-faded-sepia/35 space-y-1">
+                  <p className="font-chapter text-[9.5px] tracking-[0.14em] uppercase text-muted-brown">
+                    Google Search Snippet Preview
+                  </p>
+                  <div className="p-2.5 rounded-sm border border-faded-sepia/45 bg-white text-left space-y-0.5">
+                    <p className="text-[10.5px] text-emerald-800 truncate font-ui">
+                      {canonicalUrl.trim() ||
+                        `https://sombit.itztec.com/blog/${slug || "your-slug"}`}
+                    </p>
+                    <p className="text-[13px] font-semibold text-[#1a0dab] leading-snug line-clamp-1 font-ui">
+                      {(seoTitle.trim() || title.trim() || "Untitled Chronicle") +
+                        ` | ${settings.bookTitle}`}
+                    </p>
+                    <p className="text-[11px] text-[#4d5156] leading-snug line-clamp-2 font-ui">
+                      {seoDescription.trim() ||
+                        excerpt.trim() ||
+                        "Your blog meta description or article excerpt will appear here in search results."}
+                    </p>
+                    {focusKeyword.trim() && (
+                      <p className="text-[10px] text-muted-brown pt-0.5 font-ui">
+                        Focus keyword:{" "}
+                        <span className="font-semibold">
+                          {(
+                            (seoTitle || title) +
+                            " " +
+                            (seoDescription || excerpt)
+                          )
+                            .toLowerCase()
+                            .includes(focusKeyword.trim().toLowerCase())
+                            ? "Present in snippet"
+                            : "Not in title/description yet"}
+                        </span>
+                      </p>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
